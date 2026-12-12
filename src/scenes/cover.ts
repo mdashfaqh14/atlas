@@ -49,14 +49,14 @@ export function coverSvg(p: Project, { index, variant = 0, label = true }: Cover
   const n = String(index + 1).padStart(2, '0');
   const lat = (26.85 + (rand() - 0.5) * 0.2).toFixed(2), lon = (80.95 + (rand() - 0.5) * 0.2).toFixed(2);
   const text = label ? `
-    <g font-family="JetBrains Mono Variable, ui-monospace, monospace" font-size="22" letter-spacing="4" fill="#f1ece2" fill-opacity="0.6">
-      <text x="64" y="84">PEAK ${n}</text>
-      <text x="${W - 64}" y="84" text-anchor="end">${lat}° N · ${lon}° E</text>
-      <text x="64" y="${H - 60}">${p.year.toUpperCase()}</text>
-      <text x="${W - 64}" y="${H - 60}" text-anchor="end" fill="${p.accent}" fill-opacity="1">${p.title.toUpperCase()}</text>
+    <g font-family="JetBrains Mono Variable, ui-monospace, monospace" font-size="30" letter-spacing="5" fill="#f1ece2" fill-opacity="0.6">
+      <text x="80" y="130">PEAK ${n}</text>
+      <text x="${W - 80}" y="130" text-anchor="end">${lat}° N · ${lon}° E</text>
+      <text x="80" y="${H - 104}">${p.year.toUpperCase()}</text>
+      <text x="${W - 80}" y="${H - 104}" text-anchor="end" fill="${p.accent}" fill-opacity="1">${p.title.toUpperCase()}</text>
     </g>` : '';
 
-  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Contour drawing for ${p.title}">
+  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice" ${label ? `role="img" aria-label="Contour drawing for ${p.title}"` : 'aria-hidden="true"'}>
     <defs>
       <radialGradient id="g-${id}" cx="${(cx / W).toFixed(3)}" cy="${(cy / H).toFixed(3)}" r="0.6">
         <stop offset="0" stop-color="${p.accent}" stop-opacity="0.32"/>

@@ -283,3 +283,8 @@ a { color: inherit; }
   .map__peak:nth-of-type(even) .map__name { margin-bottom: 1.6rem; }
   .map__head { flex-direction: column; align-items: start; }
 }
+
+html, body { overflow-x: clip; }
+.map__peak { width: max-content; }
+.opening__contours svg { width: 120%; margin-left: 12%; }
+@media (max-width: 700px) { .opening__contours svg { width: 220%; margin-left: -40%; } }
