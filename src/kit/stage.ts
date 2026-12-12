@@ -1,0 +1,67 @@
+import * as THREE from 'three/webgpu';
+
+export type FrameFn = (dt: number, elapsed: number) => void;
+
+export interface Stage {
+  renderer: THREE.WebGPURenderer;
+  scene: THREE.Scene;
+  camera: THREE.PerspectiveCamera;
+  backend: 'webgpu' | 'webgl';
+  onFrame(fn: FrameFn): void;
+  dispose(): void;
+}
+
+/**
+ * Three.js stage on the WebGPU renderer, which falls back to WebGL 2 by itself.
+ * Performance limits from the playbook: pixel ratio capped at 2 (1.5 on touch
+ * devices), rendering paused when the tab is hidden or the canvas is off screen.
+ */
+export async function createStage(canvas: HTMLCanvasElement): Promise<Stage> {
+  const coarse = window.matchMedia('(pointer: coarse)').matches;
+  const renderer = new THREE.WebGPURenderer({ canvas, antialias: !coarse, powerPreference: 'high-performance' });
+  await renderer.init();
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, coarse ? 1.5 : 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 400);
+
+  const resize = () => {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / Math.max(h, 1);
+    camera.updateProjectionMatrix();
+  };
+  resize();
+  const ro = new ResizeObserver(resize);
+  ro.observe(canvas);
+
+  const frames: FrameFn[] = [];
+  const clock = new THREE.Timer();
+  let onScreen = true;
+  const loop = () => {
+    clock.update();
+    const dt = Math.min(clock.getDelta(), 0.05);
+    for (const fn of frames) fn(dt, clock.getElapsed());
+    renderer.render(scene, camera);
+  };
+  const sync = () => renderer.setAnimationLoop(onScreen && !document.hidden ? loop : null);
+
+  const io = new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; sync(); });
+  io.observe(canvas);
+  document.addEventListener('visibilitychange', sync);
+  sync();
+
+  const backend = (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'webgpu' : 'webgl';
+
+  return {
+    renderer, scene, camera, backend,
+    onFrame(fn) { frames.push(fn); },
+    dispose() {
+      renderer.setAnimationLoop(null);
+      ro.disconnect(); io.disconnect();
+      document.removeEventListener('visibilitychange', sync);
+      renderer.dispose();
+    },
+  };
+}

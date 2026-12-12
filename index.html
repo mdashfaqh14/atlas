@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Atlas</title>
+    <!-- Fill these in before launch: description, share image, canonical URL. -->
+    <meta name="description" content="" />
+    <meta property="og:title" content="Atlas" />
+    <meta property="og:description" content="" />
+    <meta property="og:image" content="" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0e0f12" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <div class="loader" data-loader aria-hidden="true">
+      <span class="loader__count" data-loader-count>0</span>
+    </div>
+
+    <canvas class="stage" data-stage aria-hidden="true"></canvas>
+
+    <main id="main" class="content">
+      <section class="kit-check" aria-labelledby="kit-title">
+        <h1 id="kit-title" data-split>Base kit check</h1>
+        <p>This page only proves the kit works: loader, smooth scroll, cursor, reduced motion and the 3D stage. Atlas replaces it in January.</p>
+      </section>
+      <section class="kit-check kit-check--tall" aria-label="Scroll test">
+        <p>Scroll to move the camera across the test terrain.</p>
+      </section>
+    </main>
+
+    <noscript><p class="noscript">This site needs JavaScript for its 3D landscape.</p></noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
