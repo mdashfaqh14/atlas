@@ -18,91 +18,104 @@ export interface Project {
   built: string;
   learned: string;
   tools: string[];
-  /** Live link. Leave empty to hide the button. */
+  /** Live link or repository. Leave empty to hide the button. */
   link: string;
-  /** Screenshot or video files in public/work/<slug>/. Empty shows labelled placeholder frames. */
+  /** Words on the button. */
+  linkLabel?: string;
+  /** Colour of the project's generated cover and its peak on the map. */
+  accent: string;
+  /** Screenshot or video files in public/work/<slug>/. Empty shows the generated cover instead. */
   media: { src: string; alt: string }[];
-  /** Placeholder frames to show until media is added. */
-  mediaSlots: number;
   /** Day the project shipped (YYYY-MM-DD). Its peak rises at that point in the flight. Empty spreads peaks evenly. */
   date: string;
 }
 
+/*
+ * DRAFT COPY: the words below are a first draft written from what you have
+ * said about each project. Read every line and change anything that isn't how
+ * you would say it. Strings in [square brackets] are still placeholders.
+ */
 export const person = {
   name: 'Md Ashfaq',
-  statement: '[One line about you, in your own words]',
-  firstRepo: { name: '[first repository name]', date: '[month and year]' },
+  statement: 'I build websites that move, and the tools that help other people build them.',
+  /** Your first public repository. Leave the name empty to hide that line. */
+  firstRepo: { name: '', date: '' },
   bio: [
-    '[Bio, paragraph one: who you are, that you are based in Lucknow, and what you build.]',
-    '[Bio, paragraph two: studying data analysis, what you are learning now, and what you want to work on next. Keep both paragraphs to 80 to 120 words together.]',
+    'I am a developer in Lucknow who builds interactive websites: type that reacts, scenes you can fly through, and transitions that carry you from one idea to the next. Most of what I make starts as a sketch and ends as an open repository.',
+    'I am also studying to become a data analyst, which is why this site is drawn from data. Every hill below is a week of my own commits. Next I want to work with teams who care about how things feel as much as how they work.',
   ],
-  photo: { src: '', alt: '[Describe your photo for screen readers]' },
-  tools: ['[Tool]', '[Tool]', '[Tool]', '[Tool]'],
+  photo: { src: '', alt: 'Portrait of Md Ashfaq' },
+  tools: ['TypeScript', 'Three.js', 'GSAP', 'React', 'Vite', 'SwiftUI', 'Claude Code'],
   links: {
-    email: '[your email]',
+    /** Leave empty to hide. */
+    email: '',
     github: 'https://github.com/mdashfaqh14',
     x: 'https://x.com/mdashfaqh07',
   },
-  colophon: '[Fonts you pick], Three.js, GSAP, Lenis, Vite. Landscape drawn from public GitHub contributions.',
-};
-
-const caseText = {
-  problem: '[What problem the project solves and who it is for, in two or three sentences.]',
-  built: '[What you built and the most interesting decision you made, in three or four sentences.]',
-  learned: '[One or two sentences on what you learned or would do differently.]',
+  colophon: 'Set in Instrument Serif, Inter Tight and JetBrains Mono. Built with Three.js, GSAP, Lenis and Vite. Landscape drawn from public GitHub contributions.',
 };
 
 export const projects: Project[] = [
   {
     slug: 'trivionix',
     title: 'TRIVIONIX',
-    year: '[year]',
-    role: '[Your role]',
-    summary: '[One line: what TRIVIONIX is]',
-    ...caseText,
-    tools: ['[Tool]', '[Tool]', '[Tool]'],
-    link: '',
+    year: '2026',
+    role: 'Design and build',
+    summary: 'A studio site in red, blue and white, made of playable sections.',
+    problem: 'Most studio sites tell you they are creative. TRIVIONIX had to show it in the first second, with a site where every section can be touched and played with.',
+    built: 'A from-scratch site with a wave-text hero, sections that hand over to each other instead of stacking, and a glowing dome footer. The team page pairs a masked portrait of me with a portrait of Claude drawn entirely from the word "claude". I planned it step by step and signed off each stage before the next.',
+    learned: 'Knowing when to stop. After many hero prototypes I kept the first wave-text version, because it was already the strongest.',
+    tools: ['TypeScript', 'GSAP', 'Three.js'],
+    link: 'https://github.com/mdashfaqh14/trivionix',
+    linkLabel: 'See the code',
+    accent: '#e5493f',
     media: [],
-    mediaSlots: 4,
     date: '',
   },
   {
     slug: 'site-director',
     title: 'Site Director',
-    year: '[year]',
-    role: '[Your role]',
-    summary: '[One line: what Site Director is]',
-    ...caseText,
-    tools: ['[Tool]', '[Tool]', '[Tool]'],
-    link: '',
+    year: '2026',
+    role: 'Creator',
+    summary: 'An open-source skill that makes AI models build premium websites, not templates.',
+    problem: 'AI tools can make a website in minutes, but the results look the same and feel cheap. Site Director asks a few questions first, then directs the model like a creative lead would.',
+    built: 'A Claude Code skill that interviews you about the site, picks a direction, and builds it with real motion, transitions and 3D. Two demo sites, Tidewright and KALK Studio, were made with it and published as their own repositories.',
+    learned: 'Good results come from good constraints. The questions the skill asks matter more than the code it writes.',
+    tools: ['Claude Code', 'Three.js', 'GSAP'],
+    link: 'https://github.com/mdashfaqh14/site-director',
+    linkLabel: 'See the repository',
+    accent: '#f2b36b',
     media: [],
-    mediaSlots: 4,
     date: '',
   },
   {
-    slug: 'tuckii-open',
-    title: 'Tuckii Open',
-    year: '[year]',
-    role: '[Your role]',
-    summary: '[One line: what Tuckii Open is]',
-    ...caseText,
-    tools: ['[Tool]', '[Tool]', '[Tool]'],
+    slug: 'atodly',
+    title: 'Atodly',
+    year: '2026',
+    role: 'Design and build',
+    summary: 'A save-it-for-later app that sorts your links from Instagram and Threads on its own.',
+    problem: 'Saved posts disappear into a pile you never open again. Atodly sorts each saved link for you and brings it back when you have time.',
+    built: 'A web app first, so anyone can help build it: inbox, focus mode, collections and tags, with saved links described and sorted automatically. Each theme changes everything, from card size and shadows to how buttons move.',
+    learned: 'Starting on the web instead of waiting for the perfect native setup got it into people’s hands far sooner.',
+    tools: ['React', 'Vite', 'PWA'],
     link: '',
+    accent: '#b9a4ff',
     media: [],
-    mediaSlots: 3,
     date: '',
   },
   {
     slug: 'template-collection',
     title: 'Template collection',
-    year: '[year]',
-    role: '[Your role]',
-    summary: '[One line: what the template collection is]',
-    ...caseText,
-    tools: ['[Tool]', '[Tool]', '[Tool]'],
+    year: 'In progress',
+    role: 'Creator',
+    summary: 'A large, easy library of website templates that AI models can learn from.',
+    problem: 'People starting out can tell when a site looks amateur, but not how to fix it. A good template is the fastest teacher.',
+    built: 'A growing collection of templates of every kind, with an MCP server and skills so AI models can use them to build better sites. It launches free first.',
+    learned: 'Still being written. This peak is still rising.',
+    tools: ['TypeScript', 'MCP', 'Claude Code'],
     link: '',
+    accent: '#5fd0c0',
     media: [],
-    mediaSlots: 3,
     date: '',
   },
 ];

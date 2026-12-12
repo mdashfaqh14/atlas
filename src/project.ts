@@ -8,6 +8,7 @@ import { initSmoothScroll, revealHeadings } from './kit/motion';
 import { createCursor } from './kit/cursor';
 import { projects, reportPlaceholders } from './content';
 import { fillShared } from './shared';
+import { coverSvg } from './scenes/cover';
 
 const slug = new URLSearchParams(location.search).get('p');
 const index = projects.findIndex((p) => p.slug === slug);
@@ -30,15 +31,15 @@ set('[data-p-learned]', p.learned);
 document.querySelector('[data-p-tools]')!.innerHTML = p.tools.map((t) => `<li>${t}</li>`).join('');
 
 const live = document.querySelector<HTMLAnchorElement>('[data-p-link]')!;
-if (p.link) live.href = p.link; else live.hidden = true;
+if (p.link) { live.href = p.link; if (p.linkLabel) live.textContent = p.linkLabel; } else live.hidden = true;
+document.documentElement.style.setProperty('--accent-p', p.accent);
 
 const media = document.querySelector('[data-p-media]')!;
 media.innerHTML = p.media.length
   ? p.media.map((m) => m.src.endsWith('.mp4')
       ? `<video src="${m.src}" muted loop playsinline autoplay aria-label="${m.alt}"></video>`
       : `<img src="${m.src}" alt="${m.alt}" loading="lazy">`).join('')
-  : Array.from({ length: p.mediaSlots }, (_, i) =>
-      `<figure class="placeholder placeholder--frame">[${i === 0 ? '15-second screen recording' : `Screenshot ${i}`}]</figure>`).join('');
+  : [0, 1, 2].map((v) => `<figure class="case__cover">${coverSvg(p, { index, variant: v, label: v === 0 })}</figure>`).join('');
 
 const nextLink = document.querySelector<HTMLAnchorElement>('[data-p-next]')!;
 nextLink.href = `./project.html?p=${next.slug}`;

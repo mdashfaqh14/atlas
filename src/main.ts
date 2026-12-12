@@ -13,6 +13,8 @@ import { maybeShowFps } from './kit/fps';
 import { loadActivity, projectFractions, formatDay, type Activity } from './scenes/activity';
 import { createTerrain, type Terrain } from './scenes/terrain';
 import { renderMap } from './scenes/map';
+import { coverSvg } from './scenes/cover';
+import { initWorkPreview } from './scenes/preview';
 import { createSky, createPipeline, palette, sunDirection } from './scenes/atmosphere';
 import { SplitText } from 'gsap/SplitText';
 import { person, projects, reportPlaceholders } from './content';
@@ -27,14 +29,15 @@ function fillPage() {
   fillShared();
   document.querySelector('[data-name]')!.textContent = person.name;
   document.querySelector('[data-statement]')!.textContent = person.statement;
-  document.querySelector('[data-first-repo]')!.textContent =
-    `It starts with ${person.firstRepo.name}, ${person.firstRepo.date}.`;
+  document.querySelector('[data-first-repo]')!.textContent = person.firstRepo.name
+    ? `It starts with ${person.firstRepo.name}, ${person.firstRepo.date}.` : '';
   document.querySelector('[data-total]')!.textContent =
     `${activity.total.toLocaleString('en')} contributions from ${formatDay(activity.from)} to ${formatDay(activity.to)}.`;
 
   document.querySelector('[data-work]')!.innerHTML = projects.map((p, i) => `
-    <li class="work__item">
+    <li class="work__item" style="--accent-p:${p.accent}">
       <a href="./project.html?p=${p.slug}" class="work__link" data-cursor>
+        <span class="work__thumb" aria-hidden="true">${coverSvg(p, { index: i, label: false })}</span>
         <span class="work__index">${String(i + 1).padStart(2, '0')}</span>
         <span class="work__title">${p.title}</span>
         <span class="work__summary">${p.summary}</span>
@@ -48,9 +51,9 @@ function fillPage() {
   const photo = document.querySelector<HTMLElement>('[data-photo]')!;
   photo.innerHTML = person.photo.src
     ? `<img src="${person.photo.src}" alt="${person.photo.alt}" width="600" height="750" loading="lazy">`
-    : `<span class="placeholder">[Your photo, portrait 4:5]</span>`;
+    : `<span class="about__mark" aria-hidden="true"><span>${person.name.split(' ').map((w) => w[0]).join('')}</span><i>26.85° N · 80.95° E</i></span>`;
 
-  if (activity.sample) {
+  if (activity.sample && import.meta.env.DEV) {
     const badge = document.createElement('p');
     badge.className = 'sample-badge';
     badge.textContent = 'Sample data. Run npm run data to draw your real history.';
@@ -82,7 +85,9 @@ async function boot() {
   }
 
   if (flatMode) document.querySelector('[data-name]')?.removeAttribute('data-split');
+  if (document.documentElement.classList.contains('is-flat')) playFlatOpening();
   revealHeadings();
+  initWorkPreview(projects);
   revealPanels();
   if (!cursor && !flatMode) cursor = createCursor();
   maybeShowFps();
@@ -90,6 +95,30 @@ async function boot() {
 }
 
 interface Flight { start(cursor: Cursor | null): void }
+
+/** Without 3D: contour rings drift behind the name and the map draws itself in. */
+function playFlatOpening() {
+  const host = document.querySelector<HTMLElement>('.opening')!;
+  const bg = document.createElement('div');
+  bg.className = 'opening__contours';
+  bg.setAttribute('aria-hidden', 'true');
+  bg.innerHTML = coverSvg({ ...projects[1], slug: 'atlas-opening', accent: '#f2b36b' }, { index: 0, label: false });
+  host.prepend(bg);
+  if (prefersReducedMotion()) return;
+  const name = document.querySelector<HTMLElement>('[data-name]')!;
+  delete name.dataset.split;
+  const split = SplitText.create(name, { type: 'chars', mask: 'chars' });
+  gsap.timeline({ delay: 0.4 })
+    .from(split.chars, { yPercent: 115, rotate: 6, duration: 1.4, ease: 'expo.out', stagger: 0.035 }, 0)
+    .from('.opening__statement, .opening__meta, .eyebrow', { autoAlpha: 0, y: 24, duration: 1.2, ease: 'expo.out', stagger: 0.1 }, 0.4)
+    .from('.opening__contours path', { autoAlpha: 0, scale: 0.85, transformOrigin: '55% 52%', duration: 2.4, ease: 'expo.out', stagger: 0.04 }, 0);
+  gsap.to('.opening__contours svg', { yPercent: 18, scale: 1.12, ease: 'none',
+    scrollTrigger: { trigger: host, start: 'top top', end: 'bottom top', scrub: true } });
+  gsap.from('.map__canvas svg', { clipPath: 'inset(0 100% 0 0)', duration: 2.4, ease: 'expo.inOut',
+    scrollTrigger: { trigger: '.map', start: 'top 80%', once: true } });
+  gsap.from('.map__peak', { autoAlpha: 0, y: 20, duration: 1, ease: 'expo.out', stagger: 0.1, delay: 1,
+    scrollTrigger: { trigger: '.map', start: 'top 80%', once: true } });
+}
 
 /** Name rises letter by letter, then the statement and the survey frame settle in. */
 function playOpening() {
