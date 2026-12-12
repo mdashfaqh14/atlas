@@ -11,7 +11,7 @@
     <meta property="og:image" content="" />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#1b1d26" />
+    <meta name="theme-color" content="#0b0e1c" />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
   </head>
   <body>
@@ -19,10 +19,23 @@
 
     <div class="loader" data-loader aria-hidden="true">
       <span class="loader__count" data-loader-count>0</span>
-      <span class="loader__caption">contributions</span>
+      <span class="loader__caption">contributions surveyed</span>
+      <span class="loader__bar"><i></i></span>
     </div>
 
     <canvas class="stage" data-stage aria-hidden="true"></canvas>
+    <div class="frame" aria-hidden="true">
+      <span class="frame__corner frame__corner--tl"></span><span class="frame__corner frame__corner--tr"></span>
+      <span class="frame__corner frame__corner--bl"></span><span class="frame__corner frame__corner--br"></span>
+      <span class="frame__coord frame__coord--l">26.85° N</span><span class="frame__coord frame__coord--r">80.95° E</span>
+      <span class="frame__scale"><i></i>1 week</span>
+    </div>
+    <header class="bar">
+      <a class="bar__brand" href="#main" data-cursor>Atlas<span>/ Md Ashfaq</span></a>
+      <nav class="bar__nav" aria-label="Sections">
+        <a href="#work" data-cursor>Work</a><a href="#about" data-cursor>About</a><a href="#contact" data-cursor>Contact</a>
+      </nav>
+    </header>
     <div class="peak-labels" data-labels></div>
     <div class="readout" data-readout aria-hidden="true">
       <span data-readout-date></span><span data-readout-count></span>
@@ -30,7 +43,7 @@
 
     <main id="main" class="content">
       <section class="opening" aria-labelledby="name">
-        <p class="eyebrow">Atlas</p>
+        <p class="eyebrow">A survey of work · Lucknow</p>
         <h1 id="name" data-name data-split></h1>
         <p class="opening__statement" data-statement></p>
         <p class="opening__meta"><span data-first-repo></span> <span data-total></span></p>

@@ -1,3 +1,7 @@
+import '@fontsource/instrument-serif/400.css';
+import '@fontsource/instrument-serif/400-italic.css';
+import '@fontsource-variable/inter-tight';
+import '@fontsource-variable/jetbrains-mono';
 import './styles/base.css';
 import './styles/atlas.css';
 import * as THREE from 'three/webgpu';
@@ -9,6 +13,8 @@ import { maybeShowFps } from './kit/fps';
 import { loadActivity, projectFractions, formatDay, type Activity } from './scenes/activity';
 import { createTerrain, type Terrain } from './scenes/terrain';
 import { renderMap } from './scenes/map';
+import { createSky, createPipeline, palette, sunDirection } from './scenes/atmosphere';
+import { SplitText } from 'gsap/SplitText';
 import { person, projects, reportPlaceholders } from './content';
 import { fillShared } from './shared';
 
@@ -75,7 +81,9 @@ async function boot() {
     flight?.start(cursor);
   }
 
+  if (flatMode) document.querySelector('[data-name]')?.removeAttribute('data-split');
   revealHeadings();
+  revealPanels();
   if (!cursor && !flatMode) cursor = createCursor();
   maybeShowFps();
   ScrollTrigger.refresh();
@@ -83,19 +91,32 @@ async function boot() {
 
 interface Flight { start(cursor: Cursor | null): void }
 
+/** Name rises letter by letter, then the statement and the survey frame settle in. */
+function playOpening() {
+  if (prefersReducedMotion()) return;
+  const name = document.querySelector<HTMLElement>('[data-name]')!;
+  delete name.dataset.split;
+  const split = SplitText.create(name, { type: 'chars', mask: 'chars' });
+  gsap.timeline({ delay: 0.9 })
+    .from(split.chars, { yPercent: 115, rotate: 6, duration: 1.4, ease: 'expo.out', stagger: 0.035 }, 0)
+    .from('.opening__statement, .opening__meta, .opening__hint', { autoAlpha: 0, y: 24, duration: 1.2, ease: 'expo.out', stagger: 0.12 }, 0.5)
+    .from('.frame > *', { autoAlpha: 0, duration: 1.4, ease: 'power2.out', stagger: 0.05 }, 0.3);
+}
+
 async function buildFlight(activity: Activity): Promise<Flight> {
   const canvas = document.querySelector<HTMLCanvasElement>('[data-stage]')!;
   const stage: Stage = await createStage(canvas);
   const { scene, camera } = stage;
 
-  // Dawn: low warm sun behind the hills, cool sky.
-  const sky = new THREE.Color('#1b1d26');
-  scene.background = sky;
-  scene.fog = new THREE.Fog(sky, 10, 46);
-  scene.add(new THREE.HemisphereLight('#9fb0de', '#2a2018', 0.75));
-  const sun = new THREE.DirectionalLight('#ffd7a3', 2.4);
-  sun.position.set(-8, 6, -20);
+  // Dawn: a low warm sun ahead, cool light from the sky, haze that matches the horizon.
+  scene.add(createSky());
+  scene.fog = new THREE.Fog(palette.fog, 9, 58);
+  scene.add(new THREE.HemisphereLight('#7f8fc4', '#2a1d22', 0.7));
+  const sun = new THREE.DirectionalLight(palette.sun, 2.6);
+  sun.position.set(sunDirection.x * 20, 6, sunDirection.z * 20);
   scene.add(sun);
+  const { pipeline, bloomStrength } = createPipeline(stage.renderer, scene, camera);
+  stage.setRender(() => pipeline.render());
 
   const terrain: Terrain = createTerrain(activity, fractions);
   scene.add(terrain.mesh);
@@ -136,6 +157,8 @@ async function buildFlight(activity: Activity): Promise<Flight> {
   const startZ = terrain.startZ + 2;
   const endZ = terrain.endZ + 10;
   const cam = { z: startZ, y: 4.6, look: 9 };
+  // Intro: the camera starts high above the plain and glides down to the opening view.
+  const intro = { lift: 16, tilt: 9 };
   camera.position.set(0, cam.y, cam.z);
 
   return {
@@ -144,12 +167,29 @@ async function buildFlight(activity: Activity): Promise<Flight> {
       const rDate = readout.querySelector<HTMLElement>('[data-readout-date]')!;
       const rCount = readout.querySelector<HTMLElement>('[data-readout-count]')!;
       let diving = false;
+      let velocity = 0;
+
+      gsap.timeline({ delay: 0.1 })
+        .to(intro, { lift: 0, tilt: 0, duration: 3.2, ease: 'expo.inOut' }, 0)
+        .fromTo(bloomStrength, { value: 2.2 }, { value: 1, duration: 3, ease: 'power2.out' }, 0);
+      playOpening();
+
+      // Once the solid sections cover the screen, hide the instruments and stop drawing.
+      ScrollTrigger.create({
+        trigger: '#about', start: 'top top', end: 'max',
+        onToggle: (self) => { stage.setPaused(self.isActive); },
+      });
+      ScrollTrigger.create({
+        trigger: '#work', start: 'top 60%', end: 'max',
+        onToggle: (self) => document.documentElement.classList.toggle('past-flight', self.isActive),
+      });
 
       gsap.to(cam, {
         z: endZ, ease: 'none',
         scrollTrigger: {
           trigger: '[data-flight]', start: 'top top', end: 'bottom bottom', scrub: 0.6,
           onToggle: (self) => readout.classList.toggle('is-on', self.isActive),
+          onUpdate: (self) => { velocity = self.getVelocity(); },
         },
       });
       // Settle a little lower as you leave the opening; stays above the highest ridge (about 3.2).
@@ -191,12 +231,22 @@ async function buildFlight(activity: Activity): Promise<Flight> {
         ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
       }, { passive: true });
 
-      let lastDay = -2, frame = 0;
+      let lastDay = -2, frame = 0, bank = 0;
       const fmt = new Intl.NumberFormat('en');
       stage.onFrame((_dt, t) => {
         if (!diving) {
-          camera.position.set(Math.sin(t * 0.15) * 0.25, cam.y + Math.sin(t * 0.4) * 0.04, cam.z);
-          camera.lookAt(0, 0.6, cam.z - cam.look);
+          // Drift toward whichever peak is coming up, and bank gently into the turn.
+          let drift = 0;
+          for (const p of terrain.peaks) drift += p.x * 0.42 * Math.exp(-(((cam.z - 9 - p.z) / 9) ** 2));
+          bank += (drift - bank) * Math.min(1, _dt * 1.5);
+          velocity *= 0.92;
+          const speed = Math.min(1, Math.abs(velocity) / 2500);
+          camera.fov += (45 + speed * 9 - camera.fov) * Math.min(1, _dt * 3);
+          camera.updateProjectionMatrix();
+          camera.position.set(bank + Math.sin(t * 0.15) * 0.2, cam.y + intro.lift + Math.sin(t * 0.4) * 0.04, cam.z + intro.lift * 0.6);
+          camera.lookAt(bank * 1.6, 0.6 - intro.tilt * 0.4, cam.z - cam.look);
+          camera.rotateZ((drift - bank) * -0.08);
+          terrain.focusZ.value = cam.z - 6;
         }
         glow.intensity = 2.6 + Math.sin(t * 2) * 0.6;
 
@@ -237,6 +287,19 @@ async function buildFlight(activity: Activity): Promise<Flight> {
       document.documentElement.dataset.backend = stage.backend;
     },
   };
+}
+
+/** Work rows, the photo and contact links ease in once as they scroll into view. */
+function revealPanels() {
+  if (prefersReducedMotion()) return;
+  gsap.utils.toArray<HTMLElement>('.work__item').forEach((el, i) => {
+    gsap.from(el, { autoAlpha: 0, y: 30, duration: 1, ease: 'expo.out', delay: (i % 4) * 0.06,
+      scrollTrigger: { trigger: el, start: 'top 90%', once: true } });
+  });
+  gsap.from('.about__photo', { clipPath: 'inset(100% 0 0 0)', duration: 1.6, ease: 'expo.inOut',
+    scrollTrigger: { trigger: '.about', start: 'top 70%', once: true } });
+  gsap.from('.contact__list li', { autoAlpha: 0, y: 40, duration: 1.1, ease: 'expo.out', stagger: 0.08,
+    scrollTrigger: { trigger: '.contact', start: 'top 80%', once: true } });
 }
 
 boot().catch((err) => {

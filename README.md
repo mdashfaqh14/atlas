@@ -11,7 +11,8 @@ Your portfolio drawn as a 3D landscape from your real GitHub history. January 20
 | Flat contour map for phones and reduced motion | `src/scenes/map.ts` |
 | Case study page, one per peak (`project.html?p=slug`) | `project.html`, `src/project.ts` |
 | Off-the-map page | `public/404.html` |
-| Look (fonts and colours are placeholders) | `src/styles/atlas.css` |
+| Look: dawn palette, Instrument Serif, Inter Tight, JetBrains Mono | `src/styles/atlas.css` |
+| Sky, glow, grain and vignette | `src/scenes/atmosphere.ts` |
 
 ### Your content goes in one file
 

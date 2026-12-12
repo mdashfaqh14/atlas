@@ -1,11 +1,13 @@
 import * as THREE from 'three/webgpu';
-import { color, mix, positionLocal, smoothstep, float, positionWorld, abs, fract, step } from 'three/tsl';
+import { color, mix, positionLocal, smoothstep, float, positionWorld, abs, fract, fwidth, uniform, exp, max as tslMax } from 'three/tsl';
 import type { Activity } from './activity';
 
 export interface PeakSpot { x: number; z: number; top: number }
 
 export interface Terrain {
   mesh: THREE.Mesh;
+  /** z of "today" in the flight; the ground glows in a thin band there. */
+  focusZ: { value: number };
   width: number;
   length: number;
   /** z of the first day (the flight starts here) and of the last day. */
@@ -88,13 +90,26 @@ export function createTerrain(activity: Activity, peakFractions: number[]): Terr
   geo.computeVertexNormals();
   for (const p of peaks) p.top = heightAt(p.x, p.z);
 
-  // Colour by height, with faint contour lines every half unit like a survey map.
-  const mat = new THREE.MeshStandardNodeMaterial({ roughness: 0.92, metalness: 0 });
+  // Survey-map shading: indigo lowlands to warm sand on the peaks, glowing contour
+  // lines every half unit, a faint grid, and a bright band on the day you are flying over.
+  const mat = new THREE.MeshStandardNodeMaterial({ roughness: 0.95, metalness: 0 });
   const h = positionLocal.y;
-  const base = mix(color('#14161c'), color('#5b4a3a'), smoothstep(0, 1.6, h));
-  const high = mix(base, color('#e6cf96'), smoothstep(1.6, 5.5, h));
-  const contour = step(float(0.94), fract(positionWorld.y.mul(2))).mul(0.18);
-  mat.colorNode = high.add(contour.mul(smoothstep(0.1, 0.6, abs(h))));
+  const low = mix(color('#0f1222'), color('#3a2e3f'), smoothstep(0, 1.4, h));
+  const mid = mix(low, color('#8a5d4a'), smoothstep(1.2, 3.2, h));
+  mat.colorNode = mix(mid, color('#f0d7a2'), smoothstep(3.2, 5.6, h));
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const line = (v: any, width: number): any => {
+    const d = abs(fract(v.sub(0.5)).sub(0.5));
+    return float(1).sub(smoothstep(float(0), fwidth(v).mul(width), d));
+  };
+  const contours = line(positionWorld.y.mul(2), 1.2).mul(smoothstep(0.05, 0.5, h));
+  const majors = line(positionWorld.y.mul(0.5), 1.6).mul(smoothstep(0.05, 0.5, h));
+  const survey = tslMax(line(positionWorld.x.mul(0.5), 1), line(positionWorld.z.mul(0.5), 1)).mul(0.06);
+  const focus = uniform(startZ);
+  const band = exp(abs(positionWorld.z.sub(focus)).mul(-3.5)).mul(smoothstep(-0.1, 0.3, h).mul(0.6).add(0.4));
+  mat.emissiveNode = color('#f2b36b').mul(contours.mul(0.22).add(majors.mul(0.55)).add(survey))
+    .add(color('#ffd9a0').mul(band.mul(0.9)));
 
   const mesh = new THREE.Mesh(geo, mat);
 
@@ -106,7 +121,7 @@ export function createTerrain(activity: Activity, peakFractions: number[]): Terr
     return i >= 0 && i < days.length ? i : -1;
   };
 
-  return { mesh, width, length, startZ, endZ, zForFraction, dayAt, peaks };
+  return { mesh, focusZ: focus, width, length, startZ, endZ, zForFraction, dayAt, peaks };
 }
 
 function smooth(e0: number, e1: number, x: number) {

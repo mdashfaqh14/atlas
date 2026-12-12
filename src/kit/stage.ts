@@ -8,6 +8,10 @@ export interface Stage {
   camera: THREE.PerspectiveCamera;
   backend: 'webgpu' | 'webgl';
   onFrame(fn: FrameFn): void;
+  /** Replace the plain render call, for example with a post-processing pipeline. */
+  setRender(fn: () => void): void;
+  /** Stop drawing while the scene is fully covered, for example by solid page sections. */
+  setPaused(paused: boolean): void;
   dispose(): void;
 }
 
@@ -39,13 +43,15 @@ export async function createStage(canvas: HTMLCanvasElement): Promise<Stage> {
   const frames: FrameFn[] = [];
   const clock = new THREE.Timer();
   let onScreen = true;
+  let paused = false;
+  let render = () => renderer.render(scene, camera);
   const loop = () => {
     clock.update();
     const dt = Math.min(clock.getDelta(), 0.05);
     for (const fn of frames) fn(dt, clock.getElapsed());
-    renderer.render(scene, camera);
+    render();
   };
-  const sync = () => renderer.setAnimationLoop(onScreen && !document.hidden ? loop : null);
+  const sync = () => renderer.setAnimationLoop(onScreen && !paused && !document.hidden ? loop : null);
 
   const io = new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; sync(); });
   io.observe(canvas);
@@ -57,6 +63,8 @@ export async function createStage(canvas: HTMLCanvasElement): Promise<Stage> {
   return {
     renderer, scene, camera, backend,
     onFrame(fn) { frames.push(fn); },
+    setRender(fn) { render = fn; },
+    setPaused(p) { paused = p; sync(); },
     dispose() {
       renderer.setAnimationLoop(null);
       ro.disconnect(); io.disconnect();
