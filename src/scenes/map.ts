@@ -40,7 +40,7 @@ export function renderMap(host: HTMLElement, activity: Activity, projects: Proje
     const label = quarter
       ? new Date(d.date + 'T00:00:00Z').toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' }) + (month === 1 ? ` ${m.slice(0, 4)}` : '')
       : '';
-    ticks += `<span class="map__tick${quarter ? ' map__tick--major' : ''}" style="left:${left.toFixed(2)}%">${label}</span>`;
+    ticks += `<span class="map__tick${quarter ? ' map__tick--major' : ''}${month === 1 ? ' map__tick--year' : ''}" style="left:${left.toFixed(2)}%">${label}</span>`;
   });
 
   host.innerHTML = `

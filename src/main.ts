@@ -116,7 +116,7 @@ function playFlatOpening() {
     scrollTrigger: { trigger: host, start: 'top top', end: 'bottom top', scrub: true } });
   gsap.from('.map__canvas svg', { clipPath: 'inset(0 100% 0 0)', duration: 2.4, ease: 'expo.inOut',
     scrollTrigger: { trigger: '.map', start: 'top 80%', once: true } });
-  gsap.from('.map__peak', { autoAlpha: 0, y: 20, duration: 1, ease: 'expo.out', stagger: 0.1, delay: 1,
+  gsap.from('.map__peak', { autoAlpha: 0, duration: 1.2, ease: 'expo.out', stagger: 0.1, delay: 1,
     scrollTrigger: { trigger: '.map', start: 'top 80%', once: true } });
 }
 

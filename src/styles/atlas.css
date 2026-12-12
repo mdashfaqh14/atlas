@@ -288,3 +288,4 @@ html, body { overflow-x: clip; }
 .map__peak { width: max-content; }
 .opening__contours svg { width: 120%; margin-left: 12%; }
 @media (max-width: 700px) { .opening__contours svg { width: 220%; margin-left: -40%; } }
+@media (max-width: 700px) { .map__tick--major:not(.map__tick--year) { font-size: 0; } }
