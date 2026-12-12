@@ -2,6 +2,23 @@
 
 Your portfolio drawn as a 3D landscape from your real GitHub history. January 2027 site in the monthly award pipeline.
 
+## Pages (first pass, 12 Dec 2026)
+
+| Part | Where |
+| --- | --- |
+| Loader, opening, the flight, peaks, work list, about, contact | `index.html`, `src/main.ts` |
+| Terrain with project peaks and contour lines | `src/scenes/terrain.ts` |
+| Flat contour map for phones and reduced motion | `src/scenes/map.ts` |
+| Case study page, one per peak (`project.html?p=slug`) | `project.html`, `src/project.ts` |
+| Off-the-map page | `public/404.html` |
+| Look (fonts and colours are placeholders) | `src/styles/atlas.css` |
+
+### Your content goes in one file
+
+Every word a visitor reads is in `src/content.ts`. Anything in [square brackets] is a placeholder. Run `npm run dev` and the browser console lists how many are left. Put screenshots and recordings in `public/work/<slug>/` and list them in that project's `media`. Set each project's `date` and its peak rises on the day it shipped.
+
+Until `data/contributions.json` exists, the landscape is drawn from a made-up sample year and a yellow "Sample data" badge shows in the corner.
+
 ## Base kit (built 12 Dec 2026)
 
 The kit is code only. Every site gets its own fonts, colours and look.
@@ -27,7 +44,7 @@ npm run data           # writes data/contributions.json
 npm run dev            # then open the address it prints; add ?fps on your phone
 ```
 
-Without `data/contributions.json` the kit check shows a flat plain instead of made-up numbers.
+Without `data/contributions.json` the site draws a labelled sample year.
 
 ## January schedule
 

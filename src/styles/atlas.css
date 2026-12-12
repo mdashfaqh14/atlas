@@ -1,0 +1,138 @@
+/* Atlas look. Fonts and colours are placeholders to choose in the 21 to 31 Dec week. */
+:root {
+  --bg: #1b1d26;
+  --ink: #ece7dc;
+  --ink-quiet: #a7a194;
+  --accent: #e6cf96;
+  --line: rgb(236 231 220 / 0.14);
+  --panel: rgb(20 21 28 / 0.86);
+}
+
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.45s; }
+
+a { color: inherit; }
+.eyebrow { font-size: var(--step--1); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-quiet); margin: 0; }
+.placeholder {
+  display: grid; place-items: center; text-align: center; padding: 1rem;
+  border: 1px dashed var(--line); color: var(--ink-quiet); font-size: var(--step--1);
+  background: repeating-linear-gradient(135deg, transparent 0 12px, rgb(255 255 255 / 0.02) 12px 24px);
+}
+.chips { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.chips li { border: 1px solid var(--line); border-radius: 999px; padding: 0.25rem 0.75rem; font-size: var(--step--1); }
+.button {
+  display: inline-block; padding: 0.7rem 1.2rem; border-radius: 999px; background: var(--ink); color: var(--bg);
+  text-decoration: none; font-weight: 600; transition: transform 0.3s var(--ease-out);
+}
+.button:hover { transform: translateY(-2px); }
+
+/* Loader */
+.loader { gap: 0.5rem; align-content: center; }
+.loader__caption { color: var(--ink-quiet); font-size: var(--step--1); letter-spacing: 0.14em; text-transform: uppercase; }
+
+/* Opening */
+.opening { min-height: 100svh; padding: var(--space); display: grid; align-content: end; gap: 1rem; max-width: 70ch; }
+.opening__statement { font-size: var(--step-2); line-height: 1.2; margin: 0; max-width: 24ch; }
+.opening__meta { color: var(--ink-quiet); margin: 0; }
+.opening__hint { margin: 2rem 0 0; font-size: var(--step--1); color: var(--ink-quiet); }
+.opening__hint::after { content: ''; display: block; width: 1px; height: 3rem; margin-top: 0.75rem; background: linear-gradient(var(--ink-quiet), transparent); }
+
+/* Flight: tall scroll track for the camera; the flat map replaces it on phones and reduced motion. */
+.flight { min-height: 700svh; }
+.is-flat .flight { min-height: 0; padding: var(--space) 0; }
+.is-flat .stage, .is-flat .peak-labels, .is-flat .readout { display: none; }
+.map { display: none; }
+.is-flat .map { display: block; }
+
+.readout {
+  position: fixed; left: 50%; bottom: calc(var(--space) * 1.2); z-index: 2; transform: translateX(-50%);
+  display: flex; gap: 1rem; padding: 0.5rem 1rem; border: 1px solid var(--line); border-radius: 999px;
+  background: rgb(20 21 28 / 0.6); backdrop-filter: blur(8px);
+  font-size: var(--step--1); font-variant-numeric: tabular-nums; white-space: nowrap;
+  opacity: 0; transition: opacity 0.4s var(--ease-out);
+}
+.readout.is-on { opacity: 1; }
+.readout [data-readout-count] { color: var(--accent); }
+
+.peak-labels { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+.peak-label {
+  position: absolute; left: 0; top: 0; pointer-events: auto; text-decoration: none;
+  display: grid; grid-template-columns: auto 1fr; column-gap: 0.6rem; max-width: 18rem;
+  translate: -50% -100%; padding: 0.6rem 0.8rem; border-left: 1px solid var(--accent);
+  visibility: hidden; transition: background 0.3s var(--ease-out);
+}
+.peak-label.is-visible { visibility: visible; }
+.peak-label:hover, .peak-label:focus-visible { background: rgb(20 21 28 / 0.7); }
+.peak-label__index { color: var(--accent); font-size: var(--step--1); font-variant-numeric: tabular-nums; }
+.peak-label__title { font-weight: 600; filter: blur(0.6px); transition: filter 0.3s var(--ease-out); }
+.peak-label:hover .peak-label__title, .peak-label:focus-visible .peak-label__title { filter: none; }
+.peak-label__summary { grid-column: 2; color: var(--ink-quiet); font-size: var(--step--1); max-height: 0; overflow: hidden; transition: max-height 0.4s var(--ease-out); }
+.peak-label:hover .peak-label__summary, .peak-label:focus-visible .peak-label__summary { max-height: 4rem; }
+
+/* Flat contour map */
+.map__scroll { overflow-x: auto; scroll-snap-type: x proximity; padding: 0 var(--space) 1rem; }
+.map__canvas { position: relative; padding-top: 3.5rem; }
+.map__line { fill: none; stroke: var(--ink-quiet); stroke-width: 1; opacity: 0.5; }
+.map__line--top { stroke: var(--accent); stroke-width: 1.5; opacity: 1; }
+.map__tick { stroke: var(--ink-quiet); }
+.map__label { fill: var(--ink-quiet); font-size: 11px; }
+.map__peak {
+  position: absolute; top: 0; translate: -50% 0; scroll-snap-align: center;
+  display: grid; justify-items: center; gap: 0.25rem; text-decoration: none; font-size: var(--step--1);
+  padding: 0.25rem 0.5rem; min-height: 44px;
+}
+.map__pin { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px rgb(230 207 150 / 0.2); }
+.map__name { white-space: nowrap; }
+
+/* Panels after the flight sit on solid ground so text stays readable. */
+.panel { position: relative; padding: calc(var(--space) * 2) var(--space); background: var(--panel); border-top: 1px solid var(--line); }
+.panel h2 { font-size: var(--step-2); margin-bottom: 1.5rem; }
+
+.work__list { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
+.work__link {
+  display: grid; grid-template-columns: 3rem 1fr auto; grid-template-areas: 'i t y' 'i s y';
+  gap: 0.25rem 1rem; padding: 1.25rem 0; border-bottom: 1px solid var(--line); text-decoration: none;
+  transition: padding 0.4s var(--ease-out), color 0.3s;
+}
+.work__link:hover, .work__link:focus-visible { padding-left: 0.75rem; color: var(--accent); }
+.work__index { grid-area: i; color: var(--ink-quiet); font-variant-numeric: tabular-nums; }
+.work__title { grid-area: t; font-size: var(--step-2); font-weight: 600; line-height: 1.1; }
+.work__summary { grid-area: s; color: var(--ink-quiet); }
+.work__year { grid-area: y; color: var(--ink-quiet); align-self: center; }
+
+.about { display: grid; gap: calc(var(--space) * 1.5); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .about { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; } }
+.about__photo { aspect-ratio: 4 / 5; max-width: 26rem; }
+.about__photo > * { width: 100%; height: 100%; object-fit: cover; }
+.about__text { max-width: 60ch; }
+.about__sub { font-size: var(--step-0); margin: 2rem 0 0.75rem; color: var(--ink-quiet); }
+
+.contact__list { list-style: none; padding: 0; margin: 0 0 2rem; display: flex; flex-wrap: wrap; gap: 1rem 2rem; font-size: var(--step-2); }
+.contact__list a { text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+.contact__list a:hover { color: var(--accent); }
+.colophon { color: var(--ink-quiet); font-size: var(--step--1); margin: 0; }
+
+.sample-badge {
+  position: fixed; right: 0.75rem; top: 0.75rem; z-index: 40; margin: 0; padding: 0.35rem 0.7rem;
+  font-size: 0.75rem; border-radius: 999px; background: #f2c14e; color: #1b1d26; font-weight: 600;
+}
+
+/* Case study pages */
+.case__bar { position: sticky; top: 0; z-index: 5; padding: 1rem var(--space); background: linear-gradient(var(--bg), transparent); }
+.case__back { text-decoration: none; font-size: var(--step--1); }
+.case__main { padding: 0 var(--space) calc(var(--space) * 2); }
+.case__head { min-height: 70svh; display: grid; align-content: end; gap: 1rem; padding-bottom: calc(var(--space) * 2); max-width: 70ch; }
+.case__title { view-transition-name: project-title; }
+.case__summary { font-size: var(--step-2); line-height: 1.2; margin: 0; }
+.case__facts { display: flex; gap: 2.5rem; margin: 0; }
+.case__facts dt { font-size: var(--step--1); color: var(--ink-quiet); }
+.case__facts dd { margin: 0; }
+.case__media { display: grid; gap: var(--space); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .case__media { grid-template-columns: repeat(2, minmax(0, 1fr)); } .case__media > :first-child { grid-column: 1 / -1; } }
+.case__media img, .case__media video { width: 100%; height: auto; border-radius: 4px; }
+.placeholder--frame { aspect-ratio: 16 / 10; margin: 0; }
+.case__body { max-width: 62ch; margin: calc(var(--space) * 2) 0; }
+.case__body h2 { font-size: var(--step-2); margin: 2.5rem 0 0.75rem; }
+.case__next { display: grid; gap: 0.5rem; padding: calc(var(--space) * 2) 0; border-top: 1px solid var(--line); text-decoration: none; }
+.case__next-title { font: 600 var(--step-5) / 1 var(--font-display); letter-spacing: -0.02em; transition: color 0.3s; }
+.case__next:hover .case__next-title { color: var(--accent); }

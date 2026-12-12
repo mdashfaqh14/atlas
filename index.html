@@ -3,15 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Atlas</title>
+    <title>Md Ashfaq · Atlas</title>
     <!-- Fill these in before launch: description, share image, canonical URL. -->
     <meta name="description" content="" />
-    <meta property="og:title" content="Atlas" />
+    <meta property="og:title" content="Md Ashfaq · Atlas" />
     <meta property="og:description" content="" />
     <meta property="og:image" content="" />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#0e0f12" />
+    <meta name="theme-color" content="#1b1d26" />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
   </head>
   <body>
@@ -19,21 +19,51 @@
 
     <div class="loader" data-loader aria-hidden="true">
       <span class="loader__count" data-loader-count>0</span>
+      <span class="loader__caption">contributions</span>
     </div>
 
     <canvas class="stage" data-stage aria-hidden="true"></canvas>
+    <div class="peak-labels" data-labels></div>
+    <div class="readout" data-readout aria-hidden="true">
+      <span data-readout-date></span><span data-readout-count></span>
+    </div>
 
     <main id="main" class="content">
-      <section class="kit-check" aria-labelledby="kit-title">
-        <h1 id="kit-title" data-split>Base kit check</h1>
-        <p>This page only proves the kit works: loader, smooth scroll, cursor, reduced motion and the 3D stage. Atlas replaces it in January.</p>
+      <section class="opening" aria-labelledby="name">
+        <p class="eyebrow">Atlas</p>
+        <h1 id="name" data-name data-split></h1>
+        <p class="opening__statement" data-statement></p>
+        <p class="opening__meta"><span data-first-repo></span> <span data-total></span></p>
+        <p class="opening__hint" aria-hidden="true">Scroll to fly over the work</p>
       </section>
-      <section class="kit-check kit-check--tall" aria-label="Scroll test">
-        <p>Scroll to move the camera across the test terrain.</p>
+
+      <section class="flight" data-flight aria-label="The landscape">
+        <div class="map" data-map></div>
       </section>
+
+      <section class="panel work" id="work" aria-labelledby="work-title">
+        <h2 id="work-title" data-split>Selected work</h2>
+        <ol class="work__list" data-work></ol>
+      </section>
+
+      <section class="panel about" id="about" aria-labelledby="about-title">
+        <div class="about__photo" data-photo></div>
+        <div class="about__text">
+          <h2 id="about-title" data-split>About</h2>
+          <div data-bio></div>
+          <h3 class="about__sub">Tools</h3>
+          <ul class="chips" data-tools></ul>
+        </div>
+      </section>
+
+      <footer class="panel contact" id="contact" aria-labelledby="contact-title">
+        <h2 id="contact-title" data-split>Say hello</h2>
+        <ul class="contact__list" data-contact></ul>
+        <p class="colophon"><span data-colophon></span> © <span data-year></span></p>
+      </footer>
     </main>
 
-    <noscript><p class="noscript">This site needs JavaScript for its 3D landscape.</p></noscript>
+    <noscript><p class="noscript">This site needs JavaScript for its landscape. The work is listed on each project page.</p></noscript>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

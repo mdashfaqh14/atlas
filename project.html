@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Project · Atlas</title>
+    <meta name="description" content="" />
+    <meta name="theme-color" content="#1b1d26" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  </head>
+  <body class="case">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="case__bar">
+      <a href="./#work" class="case__back" data-cursor>← Back to the landscape</a>
+    </header>
+
+    <main id="main" class="case__main">
+      <section class="case__head">
+        <p class="eyebrow">Peak <span data-p-index></span></p>
+        <h1 class="case__title" data-p-title></h1>
+        <p class="case__summary" data-p-summary></p>
+        <dl class="case__facts">
+          <div><dt>Year</dt><dd data-p-year></dd></div>
+          <div><dt>Role</dt><dd data-p-role></dd></div>
+        </dl>
+        <a class="button" data-p-link rel="noopener" data-cursor>Visit the live site</a>
+      </section>
+
+      <div class="case__media" data-p-media></div>
+
+      <section class="case__body">
+        <h2 data-split>The problem</h2>
+        <p data-p-problem></p>
+        <h2 data-split>What I built</h2>
+        <p data-p-built></p>
+        <h2 data-split>Tools</h2>
+        <ul class="chips" data-p-tools></ul>
+        <h2 data-split>What I learned</h2>
+        <p data-p-learned></p>
+      </section>
+
+      <a class="case__next" data-p-next data-cursor>
+        <span class="eyebrow">Next peak</span>
+        <span class="case__next-title" data-p-next-title></span>
+      </a>
+    </main>
+
+    <footer class="panel contact">
+      <ul class="contact__list" data-contact></ul>
+      <p class="colophon"><span data-colophon></span> © <span data-year></span></p>
+    </footer>
+    <script type="module" src="/src/project.ts"></script>
+  </body>
+</html>
