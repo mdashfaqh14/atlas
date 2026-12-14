@@ -11,6 +11,7 @@ import { createIsland, type Island } from './island';
 import { steerToward, steerToHeading, forwardSpeed, TOP_SPEED, BOOST_SPEED, type DriveInput } from './drive';
 import { createPhysics, type Solid } from './physics';
 import { createProps } from './props';
+import { createZones } from './zones';
 import { createPuffs } from './particles';
 import { createGround, createSea, scatter } from './ground';
 import { createCraftModel, createMonument, createOrigin, createLighthouse } from './models';
@@ -119,10 +120,16 @@ export function buildWorld(opts: WorldOptions): WorldHandle {
   const scattered = scatter(island, landmarks.map((l) => ({ x: l.x, z: l.z, r: l.collider + 2.5 })).concat([{ x: 0, z: 0, r: 5 }]));
   land.add(scattered.group);
 
-  // Solid things the craft bumps into: landmarks and tree trunks.
+  // Each project is a place: a board to read and a pad to park on.
+  const zones = createZones(landmarks.filter((l) => l.kind === 'project').map((l) => ({ x: l.x, z: l.z, accent: l.accent, index: l.index!, project: l.project! })),
+    island.heightAt, window.matchMedia('(pointer: coarse)').matches ? '' : '  ·  OR PRESS E');
+  land.add(zones.group);
+
+  // Solid things the craft bumps into: landmarks, tree trunks and board posts.
   const solids: Solid[] = landmarks.map((l) => ({
     x: l.x, z: l.z, r: l.collider, h: l.kind === 'contact' ? 6 : 5, y: island.heightAt(l.x, l.z) - 0.4,
-  })).concat(scattered.obstacles.map((o) => ({ x: o.x, z: o.z, r: Math.max(0.14, o.r * 0.6), h: 2.2, y: island.heightAt(o.x, o.z) - 0.3 })));
+  })).concat(scattered.obstacles.map((o) => ({ x: o.x, z: o.z, r: Math.max(0.14, o.r * 0.6), h: 2.2, y: island.heightAt(o.x, o.z) - 0.3 })))
+    .concat(zones.zones.flatMap((z) => z.posts.map((p) => ({ x: p.x, z: p.z, r: 0.12, h: 3, y: p.y - 0.2 }))));
 
   // The craft starts just south of the pillar, facing the first project.
   const saved = readPose();
@@ -528,8 +535,18 @@ export function buildWorld(opts: WorldOptions): WorldHandle {
       if (d < 4.2 && d < bestD) { best = l; bestD = d; }
     }
     if (best !== near) {
-      near = driving ? best : null; hud.setNear(near);
+      near = driving ? best : null; hud.setNear(near && near.kind !== 'project' ? near : null);
       if (near) sound.chime(near.kind === 'project' ? 1 + (near.index ?? 0) % 4 * 0.125 : near.kind === 'about' ? 0.75 : 0.667);
+    }
+
+    // Parking on a project's pad fills its ring; full ring, and you go in.
+    const wasOn = zones.current();
+    const filled = zones.update(craft.x, craft.z, Math.abs(speed), dt, driving && !leaving);
+    const onZone = zones.current();
+    if (onZone && onZone !== wasOn) sound.chime(1.25);
+    if (filled) {
+      const l = landmarks.find((m) => m.kind === 'project' && m.index === filled.spot.index);
+      if (l) { sound.chime(2); open(l); }
     }
 
     // Day under the craft.
