@@ -15,7 +15,11 @@ export function note(line: string): void {
 }
 
 export function describeError(err: unknown): string {
-  if (err instanceof Error) return `${err.name}: ${err.message}`.slice(0, 220);
+  if (err instanceof Error) {
+    // three.js reports a missing WebGL context as a null read inside its WebGL backend.
+    if (/getSupportedExtensions|getContext|WebGL/i.test(err.message)) return 'this browser has no WebGL 2 (3D graphics), or it is turned off';
+    return `${err.name}: ${err.message}`.slice(0, 220);
+  }
   return String(err).slice(0, 220);
 }
 
