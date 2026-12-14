@@ -5,7 +5,7 @@ import type { Stage } from '../kit/stage';
 import type { Cursor } from '../kit/cursor';
 import type { Activity } from '../scenes/activity';
 import { formatDay } from '../scenes/activity';
-import { createSky, createPipeline, palette, sunDirection } from '../scenes/atmosphere';
+import { createSky, createPipeline, createEnvironment, palette, sunDirection } from '../scenes/atmosphere';
 import type { Project } from '../content';
 import { createIsland, type Island } from './island';
 import { createCraft, stepCraft, steerToward, steerToHeading, forwardSpeed, TOP_SPEED, BOOST_SPEED, type DriveInput, type World as DriveWorld } from './drive';
@@ -54,10 +54,33 @@ export function buildWorld(opts: WorldOptions): WorldHandle {
   // Light and air: the same dawn as before, a little more haze over the sea.
   scene.add(createSky());
   scene.fog = new THREE.Fog(palette.fog, 28, 120);
-  scene.add(new THREE.HemisphereLight('#7f8fc4', '#2a1d22', 0.75));
-  const sun = new THREE.DirectionalLight(palette.sun, 2.4);
-  sun.position.set(sunDirection.x * 40, 14, sunDirection.z * 40);
-  scene.add(sun);
+  scene.add(new THREE.HemisphereLight('#7f8fc4', '#2a1d22', 0.45));
+  scene.environment = createEnvironment();
+  scene.environmentIntensity = 0.75;
+  // A low dawn sun with real shadows. Its shadow box follows the craft, wide
+  // over the whole island on the title, tight around the craft while driving.
+  const sun = new THREE.DirectionalLight(palette.sun, 2.8);
+  sun.castShadow = true;
+  const shadowSize = stage.quality === 'high' ? 2048 : 1024;
+  sun.shadow.mapSize.set(shadowSize, shadowSize);
+  sun.shadow.bias = -0.0005;
+  sun.shadow.normalBias = 0.05;
+  sun.shadow.camera.near = 1;
+  sun.shadow.camera.far = 160;
+  const sunOffset = new THREE.Vector3(sunDirection.x * 55, 22, sunDirection.z * 55);
+  sun.position.copy(sunOffset);
+  scene.add(sun, sun.target);
+  let shadowSpan = -1;
+  const aimSun = (x: number, z: number, span: number) => {
+    sun.target.position.set(x, 0, z);
+    sun.position.set(x + sunOffset.x, sunOffset.y, z + sunOffset.z);
+    if (Math.abs(span - shadowSpan) > 0.5) {
+      shadowSpan = span;
+      const cam = sun.shadow.camera as THREE.OrthographicCamera;
+      cam.left = -span; cam.right = span; cam.top = span; cam.bottom = -span;
+      cam.updateProjectionMatrix();
+    }
+  };
   const { pipeline, bloomStrength } = createPipeline(renderer, scene, camera);
   stage.setRender(() => pipeline.render());
   camera.far = 420;
@@ -100,6 +123,16 @@ export function buildWorld(opts: WorldOptions): WorldHandle {
     saved?.heading ?? Math.atan2(first.x - 0, first.z - 4.5), world);
   const model = createCraftModel();
   scene.add(model.root, model.shadow);
+
+  // Everything solid casts and catches shadows; glows and beams do not.
+  scene.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    if (mats.some((m) => m.transparent || m.type === 'MeshBasicNodeMaterial' || (m as THREE.MeshBasicNodeMaterial).isMeshBasicNodeMaterial)) return;
+    mesh.castShadow = mesh.name !== 'sea';
+    mesh.receiveShadow = true;
+  });
 
   // Speed you can see: thruster exhaust, dust off the ground, spray off the sea.
   const exhaust = createPuffs(180, '#ff9a4a', 2.2, true);
@@ -387,6 +420,9 @@ export function buildWorld(opts: WorldOptions): WorldHandle {
     const wantFov = 48 + speedN * 10 + boostN * 8;
     camera.fov += (wantFov - camera.fov) * Math.min(1, dt * 4);
     camera.updateProjectionMatrix();
+
+    const fcx = craft.x * intro.blend, fcz = craft.z * intro.blend;
+    aimSun(fcx, fcz, 48 + (20 - 48) * intro.blend);
 
     // Exhaust, dust and spray, in step with how hard the craft is working.
     if (driving) {

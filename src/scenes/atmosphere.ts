@@ -34,6 +34,41 @@ export function createSky(): THREE.Mesh {
 }
 
 /**
+ * The same dawn sky as a small panorama, so shiny surfaces (the craft, the
+ * sea, the lighthouse glass) reflect the sky they sit under. Built in code at
+ * 128 by 64, half-float, so it costs nothing to download.
+ */
+export function createEnvironment(): THREE.DataTexture {
+  const W = 128, H = 64;
+  const data = new Uint16Array(W * H * 4);
+  const zen = new THREE.Color(palette.zenith), mid = new THREE.Color(palette.mid), hor = new THREE.Color(palette.horizon);
+  const sunC = new THREE.Color(palette.sun), ground = new THREE.Color('#120e18');
+  const c = new THREE.Color(), d = new THREE.Vector3();
+  const ss = (a: number, b: number, v: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+  for (let j = 0; j < H; j++) {
+    const elev = ((j + 0.5) / H - 0.5) * Math.PI;
+    for (let i = 0; i < W; i++) {
+      const a = ((i + 0.5) / W - 0.5) * Math.PI * 2;
+      d.set(Math.cos(a) * Math.cos(elev), Math.sin(elev), Math.sin(a) * Math.cos(elev));
+      const up = Math.max(d.y, 0);
+      c.copy(hor).lerp(mid, ss(0, 0.18, up)).lerp(zen, ss(0.18, 0.7, up));
+      if (d.y < 0) c.lerp(ground, ss(0, 0.25, -d.y));
+      const sd = Math.max(d.dot(sunDirection), 0);
+      c.add(sunC.clone().multiplyScalar(Math.pow(sd, 48) * 6 + Math.pow(sd, 6) * 0.45));
+      const k = (j * W + i) * 4;
+      data[k] = THREE.DataUtils.toHalfFloat(c.r); data[k + 1] = THREE.DataUtils.toHalfFloat(c.g);
+      data[k + 2] = THREE.DataUtils.toHalfFloat(c.b); data[k + 3] = THREE.DataUtils.toHalfFloat(1);
+    }
+  }
+  const tex = new THREE.DataTexture(data, W, H, THREE.RGBAFormat, THREE.HalfFloatType);
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearFilter;
+  tex.colorSpace = THREE.LinearSRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
  * Post-processing: bloom so the contour lines and beacons glow, fine film grain,
  * and a vignette that frames the view like an old survey photograph.
  */

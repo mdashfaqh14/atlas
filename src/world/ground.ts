@@ -1,8 +1,9 @@
 import * as THREE from 'three/webgpu';
 import {
-  color, mix, positionLocal, positionWorld, smoothstep, float, abs, fract, fwidth, exp, length, time, vec2,
-  max as tslMax,
+  color, mix, positionLocal, positionWorld, smoothstep, float, abs, fract, fwidth, exp, length, time, vec2, vec3,
+  max as tslMax, cos, normalize, dot, pow, reflect, cameraPosition,
 } from 'three/tsl';
+import { sunDirection, palette } from '../scenes/atmosphere';
 import type { Island } from './island';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -47,18 +48,48 @@ export function createGround(island: Island): THREE.Mesh {
   return mesh;
 }
 
-/** Dark sea with slow sonar rings that spread out from the island. */
+/**
+ * The sea: dark water with a moving surface. The waves are worked out in the
+ * shader as a sum of a few travelling ripples; their slope gives the sun's
+ * glitter, the sky's sheen at a glancing angle, and slow sonar rings spread
+ * out from the island.
+ */
 export function createSea(island: Island): THREE.Mesh {
   const geo = new THREE.PlaneGeometry(600, 600, 1, 1);
   geo.rotateX(-Math.PI / 2);
-  const mat = new THREE.MeshStandardNodeMaterial({ roughness: 0.28, metalness: 0.2 });
-  const r = length(vec2(positionWorld.x, positionWorld.z));
+  const mat = new THREE.MeshStandardNodeMaterial({ roughness: 0.35, metalness: 0 });
+  const px = positionWorld.x, pz = positionWorld.z;
+  const r = length(vec2(px, pz));
+
+  // Slope of the water: four ripples in different directions and speeds.
+  const waves: [number, number, number, number, number][] = [
+    // dirX, dirZ, frequency, speed, amplitude
+    [0.8, 0.6, 0.55, 0.9, 0.07], [-0.5, 0.86, 0.9, 1.3, 0.05], [0.2, -0.98, 1.6, 1.9, 0.03], [-0.93, -0.36, 2.7, 2.6, 0.018],
+  ];
+  let dx: any = float(0), dz: any = float(0); // eslint-disable-line @typescript-eslint/no-explicit-any
+  for (const [wx, wz, f, sp, amp] of waves) {
+    const phase = px.mul(wx * f).add(pz.mul(wz * f)).add(time.mul(sp));
+    const k = cos(phase).mul(amp * f);
+    dx = dx.add(k.mul(wx)); dz = dz.add(k.mul(wz));
+  }
+  // Calmer far out, so the horizon reads as a clean line.
+  const calm = float(1).sub(smoothstep(60, 180, r).mul(0.7));
+  const n = normalize(vec3(dx.mul(calm).negate(), float(1), dz.mul(calm).negate()));
+  const view = normalize(cameraPosition.sub(positionWorld));
+  const fresnel = pow(float(1).sub(tslMax(dot(n, view), float(0))), 4);
+  const sun = vec3(sunDirection.x, sunDirection.y, sunDirection.z);
+  const glint = pow(tslMax(dot(reflect(view.negate(), n), sun), float(0)), 220).mul(6)
+    .add(pow(tslMax(dot(reflect(view.negate(), n), sun), float(0)), 24).mul(0.25));
+
   const rings = line(r.mul(0.12).sub(time.mul(0.08)), 1.3)
     .mul(smoothstep(island.shore - 4, island.shore + 6, r))
     .mul(float(1).sub(smoothstep(70, 150, r)));
   const edge = line(r.div(island.limit), 1.4).mul(0.6);
-  mat.colorNode = mix(color('#0c1022'), color('#141a33'), smoothstep(island.shore + 30, island.shore, r));
-  mat.emissiveNode = color('#f2b36b').mul(rings.mul(0.16).add(edge.mul(0.22)));
+  const shallow = smoothstep(island.shore + 10, island.shore - 2, r);
+  mat.colorNode = mix(color('#070a18'), color('#1b2a3e'), shallow);
+  mat.emissiveNode = color('#f2b36b').mul(rings.mul(0.14).add(edge.mul(0.2)))
+    .add(mix(color(palette.mid), color(palette.horizon), float(0.35)).mul(fresnel.mul(0.55)))
+    .add(color(palette.sun).mul(glint));
   const mesh = new THREE.Mesh(geo, mat);
   mesh.name = 'sea';
   return mesh;

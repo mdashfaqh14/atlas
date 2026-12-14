@@ -56,7 +56,7 @@ export function createCraftModel() {
   // A soft dark disc on the ground below.
   const shadowMat = new THREE.MeshBasicNodeMaterial({ color: '#000000', transparent: true, depthWrite: false });
   const r = uv().sub(0.5).length().mul(2);
-  shadowMat.opacityNode = float(1).sub(smoothstep(0.2, 1, r)).mul(0.5);
+  shadowMat.opacityNode = float(1).sub(smoothstep(0.2, 1, r)).mul(0.3);
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 2.2), shadowMat);
   shadow.rotation.x = -Math.PI / 2;
   shadow.renderOrder = 1;

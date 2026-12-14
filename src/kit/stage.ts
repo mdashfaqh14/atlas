@@ -7,6 +7,8 @@ export interface Stage {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   backend: 'webgpu' | 'webgl';
+  /** high on desktops, low on phones and tablets: sets shadow and effect detail. */
+  quality: 'high' | 'low';
   onFrame(fn: FrameFn): void;
   /** Replace the plain render call, for example with a post-processing pipeline. */
   setRender(fn: () => void): void;
@@ -26,6 +28,9 @@ export async function createStage(canvas: HTMLCanvasElement): Promise<Stage> {
   await renderer.init();
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, coarse ? 1.25 : 1.75));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const quality: 'high' | 'low' = coarse || Math.min(screen.width, screen.height) < 700 ? 'low' : 'high';
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 400);
@@ -61,7 +66,7 @@ export async function createStage(canvas: HTMLCanvasElement): Promise<Stage> {
   const backend = (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'webgpu' : 'webgl';
 
   return {
-    renderer, scene, camera, backend,
+    renderer, scene, camera, backend, quality,
     onFrame(fn) { frames.push(fn); },
     setRender(fn) { render = fn; },
     setPaused(p) { paused = p; sync(); },
