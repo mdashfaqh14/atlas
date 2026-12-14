@@ -8,7 +8,9 @@ import { formatDay } from '../scenes/activity';
 import { createSky, createPipeline, createEnvironment, palette, sunDirection } from '../scenes/atmosphere';
 import type { Project } from '../content';
 import { createIsland, type Island } from './island';
-import { createCraft, stepCraft, steerToward, steerToHeading, forwardSpeed, TOP_SPEED, BOOST_SPEED, type DriveInput, type World as DriveWorld } from './drive';
+import { steerToward, steerToHeading, forwardSpeed, TOP_SPEED, BOOST_SPEED, type DriveInput } from './drive';
+import { createPhysics, type Solid } from './physics';
+import { createProps } from './props';
 import { createPuffs } from './particles';
 import { createGround, createSea, scatter } from './ground';
 import { createCraftModel, createMonument, createOrigin, createLighthouse } from './models';
@@ -117,16 +119,20 @@ export function buildWorld(opts: WorldOptions): WorldHandle {
   const scattered = scatter(island, landmarks.map((l) => ({ x: l.x, z: l.z, r: l.collider + 2.5 })).concat([{ x: 0, z: 0, r: 5 }]));
   land.add(scattered.group);
 
-  const world: DriveWorld = {
-    heightAt: island.heightAt, limit: island.limit, sea: 0,
-    obstacles: landmarks.map((l) => ({ x: l.x, z: l.z, r: l.collider })).concat(scattered.obstacles),
-  };
+  // Solid things the craft bumps into: landmarks and tree trunks.
+  const solids: Solid[] = landmarks.map((l) => ({
+    x: l.x, z: l.z, r: l.collider, h: l.kind === 'contact' ? 6 : 5, y: island.heightAt(l.x, l.z) - 0.4,
+  })).concat(scattered.obstacles.map((o) => ({ x: o.x, z: o.z, r: Math.max(0.14, o.r * 0.6), h: 2.2, y: island.heightAt(o.x, o.z) - 0.3 })));
 
   // The craft starts just south of the pillar, facing the first project.
   const saved = readPose();
   const first = island.projects[0] ?? { x: 0, z: -10 };
-  const craft = createCraft(saved?.x ?? 0, saved?.z ?? 4.5,
-    saved?.heading ?? Math.atan2(first.x - 0, first.z - 4.5), world);
+  const phys = createPhysics(island, solids, {
+    x: saved?.x ?? 0, z: saved?.z ?? 4.5, heading: saved?.heading ?? Math.atan2(first.x - 0, first.z - 4.5),
+  });
+  const craft = phys.craft;
+  const props = createProps(island, phys.world, { x: 0, z: 4.5, heading: Math.atan2(first.x - 0, first.z - 4.5) });
+  land.add(props.group);
   const model = createCraftModel();
   scene.add(model.root, model.shadow);
 
@@ -199,7 +205,8 @@ export function buildWorld(opts: WorldOptions): WorldHandle {
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
     if (down) keys.add(k); else keys.delete(k);
     if (down && (k === 'e' || k === 'enter') && near && !(e.target as HTMLElement)?.closest?.('button, a')) { e.preventDefault(); open(near); }
-    if (down && k === 'r') { craft.x = 0; craft.z = 4.5; craft.vx = craft.vz = 0; target = null; camYaw = craft.heading; }
+    if (down && k === 'r') { phys.reset(0, 4.5, craft.heading, 1.5); target = null; camYaw = craft.heading; }
+    if (down && k === ' ' && !e.repeat) hop();
     if (down && k === 'l') opts.onList();
   };
   window.addEventListener('keydown', (e) => onKey(e, true));
@@ -331,15 +338,31 @@ export function buildWorld(opts: WorldOptions): WorldHandle {
     rise.v = 0.02;
     gsap.to(rise, { v: 1, duration: 3.2, delay: 0.3, ease: 'expo.out' });
   }
+  function hop() {
+    if (!driving || leaving) return;
+    if (phys.hop()) { sound.whoosh(); nudge(); }
+  }
   function start() {
     if (driving) return;
     sound.wake();
+    // The craft drops in from above and lands with a bump.
+    if (!returning) phys.reset(craft.x, craft.z, craft.heading, 7);
     driving = true;
     hud.startDriving();
     gsap.to(intro, { blend: 1, duration: 2.6, ease: 'expo.inOut' });
     gsap.fromTo(bloomStrength, { value: 1.8 }, { value: 1, duration: 2.6, ease: 'power2.out' });
   }
   hud.onStart(start);
+  hud.onHop(hop);
+  const milestones = new Map([[1, 'First one down'], [10, 'Ten down. Keep going'], [25, 'Twenty-five knocked over'], [50, 'Fifty. Proper chaos'], [100, 'A hundred. The island is a mess']]);
+  props.onKnock((n) => {
+    const { total } = props.knocked();
+    hud.setCount(n, total);
+    sound.thud(0.15);
+    const msg = n === total ? 'Everything knocked over. Thank you for playing' : milestones.get(n);
+    if (msg) hud.toast(msg);
+  });
+  props.onStrike(() => { hud.toast('Strike! All ten pins down', '#c2372c'); sound.chime(1.5); });
   hud.onList(() => opts.onList());
   hud.onOpen(() => { if (near) open(near); });
 
@@ -375,7 +398,7 @@ export function buildWorld(opts: WorldOptions): WorldHandle {
 
   // ---- Frame ----
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
-  let camYaw = craft.heading, shakeT = 0;
+  let camYaw = craft.heading, shakeT = 0, bump = 0;
   const chasePos = new THREE.Vector3(), chaseLook = new THREE.Vector3();
   const orbitPos = new THREE.Vector3(), orbitLook = new THREE.Vector3(0, 0, 0);
   const tmp = new THREE.Vector3(), lookMix = new THREE.Vector3();
@@ -388,11 +411,16 @@ export function buildWorld(opts: WorldOptions): WorldHandle {
     // Drive.
     const input = driving && !leaving ? readInput() : { throttle: 0, steer: 0, boost: false };
     if (input.throttle || input.steer) nudge();
-    stepCraft(craft, input, world, dt);
+    phys.step(input, dt);
+    props.update();
+    if (phys.impact > 0.12) { bump = Math.max(bump, phys.impact); sound.thud(phys.impact); }
+    bump *= Math.exp(-6 * dt);
     land.scale.y = rise.v;
-    model.root.position.set(craft.x, craft.y * rise.v + Math.sin(t * 2.2) * 0.035 * (1 - Math.min(1, Math.abs(forwardSpeed(craft)) / 8)), craft.z);
-    model.root.rotation.y = craft.heading;
-    model.body.rotation.set(-craft.pitch, 0, -craft.bank, 'YXZ');
+    const cp = phys.chassis.position, cq = phys.chassis.quaternion;
+    model.root.position.set(cp.x, (cp.y - 0.1) * rise.v + Math.sin(t * 2.2) * 0.03 * (1 - Math.min(1, Math.abs(forwardSpeed(craft)) / 8)), cp.z);
+    model.root.quaternion.set(cq.x, cq.y, cq.z, cq.w);
+    // A little extra lean for feel: nose dips under thrust, leans into the turn.
+    model.body.rotation.set(craft.throttle * (0.05 + 0.05 * craft.boost), 0, craft.steer * Math.min(1, Math.abs(forwardSpeed(craft)) / 8) * 0.18, 'YXZ');
     const ground = Math.max(island.heightAt(craft.x, craft.z), 0);
     model.shadow.position.set(craft.x, ground * rise.v + 0.05, craft.z);
     model.shadow.rotation.z = craft.heading;
@@ -444,9 +472,14 @@ export function buildWorld(opts: WorldOptions): WorldHandle {
       camera.position.x += Math.sin(shakeT * 1.3) * 0.025 * boostN;
       camera.position.y += Math.sin(shakeT * 1.7 + 1) * 0.02 * boostN;
     }
+    // A jolt when the craft lands hard or hits something.
+    if (bump > 0.02) {
+      camera.position.x += (Math.random() - 0.5) * 0.25 * bump;
+      camera.position.y += (Math.random() - 0.5) * 0.25 * bump;
+    }
     camera.lookAt(camLook);
     // Roll the view a touch into turns.
-    camera.rotateZ(craft.bank * 0.12 * intro.blend);
+    camera.rotateZ(Math.max(-0.4, Math.min(0.4, craft.bank)) * 0.12 * intro.blend);
     const wantFov = 48 + speedN * 10 + boostN * 8;
     camera.fov += (wantFov - camera.fov) * Math.min(1, dt * 4);
     camera.updateProjectionMatrix();

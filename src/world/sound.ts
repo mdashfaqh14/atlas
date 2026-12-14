@@ -14,6 +14,10 @@ export interface Sound {
   /** speed 0..1, boost 0..1, throttle 0..1, height above the sea 0..1 */
   update(speed: number, boost: number, throttle: number): void;
   chime(pitch?: number): void;
+  /** A knock, from 0 (light) to 1 (hard). */
+  thud(strength: number): void;
+  /** A short rush of air, for a hop. */
+  whoosh(): void;
   onChange(fn: (on: boolean) => void): void;
 }
 
@@ -22,6 +26,8 @@ export function createSound(): Sound {
   let ctx: AudioContext | null = null;
   let master: GainNode, engineGain: GainNode, engineFilter: BiquadFilterNode, windGain: GainNode, windFilter: BiquadFilterNode;
   let oscA: OscillatorNode, oscB: OscillatorNode;
+  let noiseBuf: AudioBuffer;
+  let lastThud = 0;
   const fns: ((on: boolean) => void)[] = [];
 
   function build() {
@@ -38,6 +44,7 @@ export function createSound(): Sound {
     const data = buf.getChannelData(0);
     let last = 0;
     for (let i = 0; i < data.length; i++) { last = last * 0.97 + (Math.random() * 2 - 1) * 0.03; data[i] = last * 6; }
+    noiseBuf = buf;
     const noise = ctx.createBufferSource();
     noise.buffer = buf; noise.loop = true;
     windFilter = ctx.createBiquadFilter();
@@ -103,6 +110,31 @@ export function createSound(): Sound {
         o.connect(g).connect(master);
         o.start(now + i * 0.07); o.stop(now + i * 0.07 + 1.7);
       });
+    },
+    thud(strength) {
+      if (!ctx || !wanted || ctx.currentTime - lastThud < 0.08) return;
+      lastThud = ctx.currentTime;
+      const now = ctx.currentTime;
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(140 + strength * 60, now);
+      o.frequency.exponentialRampToValueAtTime(45, now + 0.18);
+      g.gain.setValueAtTime(0.25 * Math.min(1, 0.3 + strength), now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
+      o.connect(g).connect(master);
+      o.start(now); o.stop(now + 0.3);
+    },
+    whoosh() {
+      if (!ctx || !wanted) return;
+      const now = ctx.currentTime;
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuf;
+      const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.2;
+      f.frequency.setValueAtTime(400, now); f.frequency.exponentialRampToValueAtTime(1800, now + 0.25);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.5, now + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.4);
+      src.connect(f).connect(g).connect(master);
+      src.start(now); src.stop(now + 0.45);
     },
     onChange(fn) { fns.push(fn); },
   };

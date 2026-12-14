@@ -14,6 +14,10 @@ export interface Hud {
   hideKeys(): void;
   setNear(l: Landmark | null): void;
   setReadout(date: string, count: string): void;
+  /** A short message that floats up and fades. */
+  toast(text: string, accent?: string): void;
+  setCount(done: number, total: number): void;
+  onHop(fn: () => void): void;
   wipe(accent: string, done: () => void): void;
   unwipe(): void;
   show(): void;
@@ -28,8 +32,8 @@ export function buildHud(landmarks: Landmark[]): Hud {
   root.className = 'w';
   root.dataset.worldUi = '';
   const keysHint = touch()
-    ? 'Put your thumb down on the lower left and point where to go. Push all the way to go faster, or tap the ground to go there.'
-    : '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to drive · hold <kbd>Shift</kbd> to boost and drift · click the ground to go there';
+    ? 'Thumb down on the lower left and point where to go. Push all the way to go faster. Tap Jump to hop, and knock things over.'
+    : '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to drive · <kbd>Shift</kbd> to boost · <kbd>Space</kbd> to jump · <kbd>R</kbd> to reset · knock everything over';
   root.innerHTML = `
     <section class="w-title" aria-labelledby="w-name">
       <p class="w-title__eyebrow">Atlas · a survey of work · Lucknow</p>
@@ -56,6 +60,9 @@ export function buildHud(landmarks: Landmark[]): Hud {
     <div class="w-card" data-w-card aria-live="polite"></div>
     <p class="w-readout" data-w-readout aria-hidden="true"><span></span><span></span></p>
     <p class="w-keys" data-w-keys>${keysHint}</p>
+    <p class="w-count" data-w-count aria-live="polite"></p>
+    <div class="w-toasts" aria-live="polite"></div>
+    <button class="w-hop" type="button" data-w-hop aria-label="Jump">Jump</button>
     <canvas class="w-map" aria-label="Map of the island" role="img"></canvas>
     <div class="w-stick" aria-hidden="true"><i></i></div>
     <div class="w-wipe" aria-hidden="true"></div>`;
@@ -65,7 +72,10 @@ export function buildHud(landmarks: Landmark[]): Hud {
   const card = $('[data-w-card]');
   const readout = $('[data-w-readout]');
   const wipe = $('.w-wipe');
-  const startFns: (() => void)[] = [], listFns: (() => void)[] = [], openFns: (() => void)[] = [];
+  const startFns: (() => void)[] = [], listFns: (() => void)[] = [], openFns: (() => void)[] = [], hopFns: (() => void)[] = [];
+  $('[data-w-hop]').addEventListener('pointerdown', (e) => { e.preventDefault(); hopFns.forEach((f) => f()); });
+  const toasts = $('.w-toasts');
+  const count = $('[data-w-count]');
   $('[data-w-start]').addEventListener('click', () => startFns.forEach((f) => f()));
   root.querySelectorAll('[data-w-list]').forEach((b) => b.addEventListener('click', () => listFns.forEach((f) => f())));
   card.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('[data-w-open]')) openFns.forEach((f) => f()); });
@@ -129,6 +139,21 @@ export function buildHud(landmarks: Landmark[]): Hud {
       a.textContent = date; b.textContent = count;
       readout.classList.toggle('is-on', Boolean(date));
     },
+    toast(text, accent) {
+      const el = document.createElement('p');
+      el.className = 'w-toast';
+      el.textContent = text;
+      if (accent) el.style.setProperty('--accent-p', accent);
+      toasts.append(el);
+      gsap.timeline({ onComplete: () => el.remove() })
+        .fromTo(el, { autoAlpha: 0, y: 16, scale: 0.94 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.5, ease: 'back.out(2)' })
+        .to(el, { autoAlpha: 0, y: -12, duration: 0.6, ease: 'power2.in' }, '+=2.6');
+    },
+    setCount(done, total) {
+      count.innerHTML = `<b>${done}</b> / ${total} knocked over`;
+      count.classList.toggle('is-on', done > 0);
+    },
+    onHop(fn) { hopFns.push(fn); },
     wipe(accent, done) {
       wipe.style.background = accent;
       gsap.fromTo(wipe, { clipPath: 'circle(0% at 50% 50%)', autoAlpha: 1 },
