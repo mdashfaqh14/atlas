@@ -43,7 +43,10 @@ export function buildHud(landmarks: Landmark[]): Hud {
     </section>
     <header class="w-bar">
       <span class="w-bar__brand">Atlas<span>/ ${person.name}</span></span>
-      <button class="w-btn w-btn--small" type="button" data-w-list data-cursor>List view</button>
+      <span class="w-bar__actions">
+        <button class="w-btn w-btn--small w-sound" type="button" data-w-sound aria-pressed="true" data-cursor><i aria-hidden="true"><b></b><b></b><b></b><b></b></i><span>Sound on</span></button>
+        <button class="w-btn w-btn--small" type="button" data-w-list data-cursor>List view</button>
+      </span>
     </header>
     <div class="w-labels" aria-hidden="true">${landmarks.map((l) => `
       <span class="w-label" style="--accent-p:${l.accent}">

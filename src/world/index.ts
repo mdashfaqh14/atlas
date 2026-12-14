@@ -14,6 +14,7 @@ import { createGround, createSea, scatter } from './ground';
 import { createCraftModel, createMonument, createOrigin, createLighthouse } from './models';
 import { createMinimap } from './minimap';
 import { buildHud, type Hud } from './hud';
+import { createSound } from './sound';
 
 export interface Landmark {
   kind: 'project' | 'about' | 'contact';
@@ -86,7 +87,12 @@ export function buildWorld(opts: WorldOptions): WorldHandle {
   camera.far = 420;
   camera.updateProjectionMatrix();
 
-  scene.add(createGround(island), createSea(island));
+  // Everything on land sits in one group, so the island can rise out of the sea on arrival.
+  const land = new THREE.Group();
+  scene.add(land);
+  const rise = { v: 1 };
+  land.add(createGround(island));
+  scene.add(createSea(island));
 
   // Landmarks: a tower per project, the trig pillar at the centre, the lighthouse on the shore.
   const landmarks: Landmark[] = [];
@@ -95,21 +101,21 @@ export function buildWorld(opts: WorldOptions): WorldHandle {
     const p = projects[i];
     const m = createMonument(p.accent);
     m.group.position.set(s.x, s.top - 0.15, s.z);
-    scene.add(m.group);
+    land.add(m.group);
     rings.push(m.ring);
     landmarks.push({ kind: 'project', x: s.x, z: s.z, top: s.top + 3.9, collider: m.collider, accent: p.accent, title: p.title, index: i, project: p });
   });
   const origin = createOrigin();
   origin.group.position.set(0, island.origin.top - 0.05, 0);
-  scene.add(origin.group);
+  land.add(origin.group);
   landmarks.push({ kind: 'about', x: 0, z: 0, top: island.origin.top + 1.7, collider: origin.collider, accent: '#ffd9a0', title: 'Where it starts' });
   const light = createLighthouse();
   light.group.position.set(island.lighthouse.x, island.lighthouse.top - 0.1, island.lighthouse.z);
-  scene.add(light.group);
+  land.add(light.group);
   landmarks.push({ kind: 'contact', x: island.lighthouse.x, z: island.lighthouse.z, top: island.lighthouse.top + 6, collider: light.collider, accent: '#ffe3a6', title: 'Say hello' });
 
   const scattered = scatter(island, landmarks.map((l) => ({ x: l.x, z: l.z, r: l.collider + 2.5 })).concat([{ x: 0, z: 0, r: 5 }]));
-  scene.add(scattered.group);
+  land.add(scattered.group);
 
   const world: DriveWorld = {
     heightAt: island.heightAt, limit: island.limit, sea: 0,
@@ -304,8 +310,30 @@ export function buildWorld(opts: WorldOptions): WorldHandle {
 
   // ---- Start, open and leave ----
   const intro = { blend: 0 };
+  const sound = createSound();
+  const soundBtn = document.querySelector<HTMLButtonElement>('[data-w-sound]');
+  const showSound = (on: boolean) => {
+    if (!soundBtn) return;
+    soundBtn.setAttribute('aria-pressed', String(on));
+    soundBtn.querySelector('span')!.textContent = on ? 'Sound on' : 'Sound off';
+  };
+  showSound(sound.on);
+  sound.onChange(showSound);
+  soundBtn?.addEventListener('click', () => sound.toggle());
+  // Browsers let sound start only after a tap or key press.
+  const wake = () => sound.wake();
+  window.addEventListener('pointerdown', wake, { passive: true });
+  window.addEventListener('keydown', wake);
+
+  // The island rises out of the sea when the page opens, unless the visitor is coming back.
+  const returning = !!(saved && sessionStorage.getItem('atlas:returning'));
+  if (!returning && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    rise.v = 0.02;
+    gsap.to(rise, { v: 1, duration: 3.2, delay: 0.3, ease: 'expo.out' });
+  }
   function start() {
     if (driving) return;
+    sound.wake();
     driving = true;
     hud.startDriving();
     gsap.to(intro, { blend: 1, duration: 2.6, ease: 'expo.inOut' });
@@ -361,11 +389,12 @@ export function buildWorld(opts: WorldOptions): WorldHandle {
     const input = driving && !leaving ? readInput() : { throttle: 0, steer: 0, boost: false };
     if (input.throttle || input.steer) nudge();
     stepCraft(craft, input, world, dt);
-    model.root.position.set(craft.x, craft.y + Math.sin(t * 2.2) * 0.035 * (1 - Math.min(1, Math.abs(forwardSpeed(craft)) / 8)), craft.z);
+    land.scale.y = rise.v;
+    model.root.position.set(craft.x, craft.y * rise.v + Math.sin(t * 2.2) * 0.035 * (1 - Math.min(1, Math.abs(forwardSpeed(craft)) / 8)), craft.z);
     model.root.rotation.y = craft.heading;
     model.body.rotation.set(-craft.pitch, 0, -craft.bank, 'YXZ');
     const ground = Math.max(island.heightAt(craft.x, craft.z), 0);
-    model.shadow.position.set(craft.x, ground + 0.05, craft.z);
+    model.shadow.position.set(craft.x, ground * rise.v + 0.05, craft.z);
     model.shadow.rotation.z = craft.heading;
     model.under.intensity = 4 + Math.abs(craft.throttle) * 3 + craft.boost * 3 + Math.sin(t * 9) * 0.4;
     if (craft.odometer > nextMark) { nextMark = craft.odometer + 1.05; if (driving) dropMark(craft.x, craft.z); }
@@ -385,6 +414,7 @@ export function buildWorld(opts: WorldOptions): WorldHandle {
     const speed = forwardSpeed(craft);
     const speedN = Math.min(1, Math.max(0, speed) / TOP_SPEED);
     const boostN = Math.min(1, Math.max(0, speed - TOP_SPEED) / (BOOST_SPEED - TOP_SPEED));
+    sound.update(driving ? speedN : 0, boostN, driving ? Math.max(0, craft.throttle) : 0);
     // The camera swings round after the craft rather than being bolted to it,
     // and looks a little toward where it is sliding.
     let yawGap = craft.heading - camYaw;
@@ -464,7 +494,10 @@ export function buildWorld(opts: WorldOptions): WorldHandle {
       const d = Math.hypot(craft.x - l.x, craft.z - l.z) - l.collider;
       if (d < 4.2 && d < bestD) { best = l; bestD = d; }
     }
-    if (best !== near) { near = driving ? best : null; hud.setNear(near); }
+    if (best !== near) {
+      near = driving ? best : null; hud.setNear(near);
+      if (near) sound.chime(near.kind === 'project' ? 1 + (near.index ?? 0) % 4 * 0.125 : near.kind === 'about' ? 0.75 : 0.667);
+    }
 
     // Day under the craft.
     const day = island.dayAt(craft.x, craft.z);
