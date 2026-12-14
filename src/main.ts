@@ -35,7 +35,7 @@ function fillPage() {
         <span class="row__title"><span class="row__word">${p.title}</span></span>
         <span class="row__sum">${p.summary}</span>
         <span class="row__year mono">${p.year}</span>
-        <span class="row__thumb" aria-hidden="true">${touch ? coverSvg(p, { index: i, label: false }) : ''}</span>
+        <span class="row__thumb" aria-hidden="true">${coverSvg(p, { index: i, label: false })}</span>
       </a>
     </li>`).join('');
   document.querySelector('[data-float-stack]')!.innerHTML = projects.map((p, i) =>
