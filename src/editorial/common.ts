@@ -23,7 +23,7 @@ export function fitText(el: HTMLElement, max = Infinity): void {
     const w = range.getBoundingClientRect().width;
     const cs = getComputedStyle(el);
     const box = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-    el.style.fontSize = `${Math.min(max, (100 * box) / Math.max(1, w)) * 0.98}px`;
+    el.style.fontSize = `${Math.min(max, (100 * box) / Math.max(1, w)) * 0.95}px`;
   };
   fit();
   document.fonts.ready.then(fit);

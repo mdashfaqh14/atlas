@@ -68,15 +68,20 @@ export function createCommitName(canvas: HTMLCanvasElement, activity: Activity, 
     const off = document.createElement('canvas');
     off.width = Math.round(W); off.height = Math.round(H);
     const o = off.getContext('2d', { willReadFrequently: true })!;
+    // On a tall screen the word breaks into two lines so each square stays big enough to see.
+    const tall = H > W * 1.15;
+    const lines = tall && word.length > 3 ? [word.slice(0, Math.ceil(word.length / 2)), word.slice(Math.ceil(word.length / 2))] : [word];
     o.font = `800 100px ${FONT}`;
-    const m = o.measureText(word);
-    const capH = (m.actualBoundingBoxAscent || 72);
-    const fs = Math.min((W * 0.97) / m.width * 100, (H * 0.92) / capH * 100);
+    const widest = Math.max(...lines.map((l) => o.measureText(l).width));
+    const capH = (o.measureText(word).actualBoundingBoxAscent || 72);
+    const gap = 0.18;
+    const fs = Math.min((W * 0.97) / widest * 100, (H * 0.92) / (capH * (lines.length + gap * (lines.length - 1))) * 100);
     o.font = `800 ${fs}px ${FONT}`;
     o.textAlign = 'center'; o.textBaseline = 'alphabetic';
     o.fillStyle = '#fff';
     const asc = o.measureText(word).actualBoundingBoxAscent || fs * 0.72;
-    o.fillText(word, W / 2, H / 2 + asc / 2);
+    const block = asc * (lines.length + gap * (lines.length - 1));
+    lines.forEach((l, i) => o.fillText(l, W / 2, H / 2 - block / 2 + asc + i * asc * (1 + gap)));
 
     let lo = 1.5, hi = 80, pts = sampleName(lo, off);
     for (let i = 0; i < 22; i++) {
@@ -96,10 +101,19 @@ export function createCommitName(canvas: HTMLCanvasElement, activity: Activity, 
     keep.sort((a, b) => a.x - b.x || a.y - b.y);
 
     // The contribution graph: a column per week, a row per weekday.
+    // On a tall screen the graph folds into stacked bands, like pages of a calendar.
     const weeks = Math.ceil((N + firstDow) / 7);
-    const gStep = Math.min((W * 0.96) / weeks, (H * 0.5) / 7);
+    const bands = tall ? 3 : 1;
+    const perBand = Math.ceil(weeks / bands);
+    const bandH = 7 + (bands > 1 ? 2 : 0);
+    const gStep = Math.min((W * 0.96) / perBand, (H * 0.6) / (bands * bandH - (bands > 1 ? 2 : 0)));
     graphSize = gStep * 0.8;
-    const gx0 = (W - weeks * gStep) / 2 + gStep / 2, gy0 = H / 2 - 3 * gStep;
+    const gx0 = (W - perBand * gStep) / 2 + gStep / 2;
+    const gy0 = H / 2 - ((bands * bandH - (bands > 1 ? 2 : 0)) * gStep) / 2 + gStep / 2;
+    const gridAt = (slot: number) => {
+      const wk = Math.floor(slot / 7), band = Math.floor(wk / perBand);
+      return { gx: gx0 + (wk - band * perBand) * gStep, gy: gy0 + (band * bandH + (slot % 7)) * gStep };
+    };
 
     const prev = cells;
     cells = days.map((d, i) => {
@@ -107,7 +121,7 @@ export function createCommitName(canvas: HTMLCanvasElement, activity: Activity, 
       const slot = i + firstDow;
       const c: Cell = {
         day: i, level: levelOf(d.count), nx: p.x, ny: p.y,
-        gx: gx0 + Math.floor(slot / 7) * gStep, gy: gy0 + (slot % 7) * gStep,
+        ...gridAt(slot),
         ox: prev[i]?.ox ?? 0, oy: prev[i]?.oy ?? 0, vx: 0, vy: 0,
         order: p.x / W, x: 0, y: 0, s: 0,
       };
