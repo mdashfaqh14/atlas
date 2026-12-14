@@ -41,7 +41,7 @@ export function createPipeline(renderer: THREE.WebGPURenderer, scene: THREE.Scen
   const pipeline = new THREE.RenderPipeline(renderer);
   const scenePass = pass(scene, camera);
   const sceneColor = scenePass.getTextureNode('output');
-  const glow = bloom(sceneColor, 0.7, 0.45, 0.62);
+  const glow = bloom(sceneColor, 0.55, 0.4, 0.7);
   const strength = uniform(1);
   const vignette = smoothstep(float(0.95), float(0.25), length(uv().sub(0.5)).mul(1.15));
   const graded = sceneColor.add(glow.mul(strength)).mul(mix(float(0.55), float(1), vignette));
