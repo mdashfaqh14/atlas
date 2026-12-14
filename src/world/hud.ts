@@ -28,8 +28,8 @@ export function buildHud(landmarks: Landmark[]): Hud {
   root.className = 'w';
   root.dataset.worldUi = '';
   const keysHint = touch()
-    ? 'Drag the stick to drive. Tap the ground to go there.'
-    : '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to drive · <kbd>Shift</kbd> faster · click the ground to go there';
+    ? 'Put your thumb down on the lower left and point where to go. Push all the way to go faster, or tap the ground to go there.'
+    : '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to drive · hold <kbd>Shift</kbd> to boost and drift · click the ground to go there';
   root.innerHTML = `
     <section class="w-title" aria-labelledby="w-name">
       <p class="w-title__eyebrow">Atlas · a survey of work · Lucknow</p>

@@ -8,7 +8,8 @@ import { formatDay } from '../scenes/activity';
 import { createSky, createPipeline, palette, sunDirection } from '../scenes/atmosphere';
 import type { Project } from '../content';
 import { createIsland, type Island } from './island';
-import { createCraft, stepCraft, steerToward, forwardSpeed, type DriveInput, type World as DriveWorld } from './drive';
+import { createCraft, stepCraft, steerToward, steerToHeading, forwardSpeed, TOP_SPEED, BOOST_SPEED, type DriveInput, type World as DriveWorld } from './drive';
+import { createPuffs } from './particles';
 import { createGround, createSea, scatter } from './ground';
 import { createCraftModel, createMonument, createOrigin, createLighthouse } from './models';
 import { createMinimap } from './minimap';
@@ -100,6 +101,13 @@ export function buildWorld(opts: WorldOptions): WorldHandle {
   const model = createCraftModel();
   scene.add(model.root, model.shadow);
 
+  // Speed you can see: thruster exhaust, dust off the ground, spray off the sea.
+  const exhaust = createPuffs(180, '#ff9a4a', 2.2, true);
+  const dust = createPuffs(160, '#b39278', 1, false);
+  const spray = createPuffs(120, '#d6e4ff', 1.3, true);
+  scene.add(exhaust.mesh, dust.mesh, spray.mesh);
+  let exhaustDue = 0, dustDue = 0;
+
   // Survey marks: a dotted trail of where you have been, drawn on the ground and on the map.
   const MAX_MARKS = 700;
   const markGeo = new THREE.CylinderGeometry(0.07, 0.07, 0.03, 10);
@@ -152,7 +160,7 @@ export function buildWorld(opts: WorldOptions): WorldHandle {
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
     if (down) keys.add(k); else keys.delete(k);
     if (down && (k === 'e' || k === 'enter') && near && !(e.target as HTMLElement)?.closest?.('button, a')) { e.preventDefault(); open(near); }
-    if (down && k === 'r') { craft.x = 0; craft.z = 4.5; craft.vx = craft.vz = 0; target = null; }
+    if (down && k === 'r') { craft.x = 0; craft.z = 4.5; craft.vx = craft.vz = 0; target = null; camYaw = craft.heading; }
     if (down && k === 'l') opts.onList();
   };
   window.addEventListener('keydown', (e) => onKey(e, true));
@@ -163,7 +171,14 @@ export function buildWorld(opts: WorldOptions): WorldHandle {
     const has = (...k: string[]) => k.some((x) => keys.has(x));
     let throttle = (has('w', 'arrowup') ? 1 : 0) - (has('s', 'arrowdown') ? 1 : 0);
     let steer = (has('d', 'arrowright') ? 1 : 0) - (has('a', 'arrowleft') ? 1 : 0);
-    if (Math.abs(stick.x) + Math.abs(stick.y) > 0.08) { throttle = -stick.y; steer = stick.x; }
+    // The touch stick points where to go on screen, and the craft turns to face it.
+    const pushed = Math.hypot(stick.x, stick.y);
+    if (pushed > 0.12) {
+      target = null;
+      const fx = Math.sin(camYaw), fz = Math.cos(camYaw);
+      const dx = fx * -stick.y + -fz * stick.x, dz = fz * -stick.y + fx * stick.x;
+      return steerToHeading(craft, Math.atan2(dx, dz), Math.min(1, pushed));
+    }
     if (throttle || steer) { target = null; return { throttle, steer, boost: keys.has('shift') }; }
     if (target) {
       const auto = steerToward(craft, target.x, target.z);
@@ -173,30 +188,45 @@ export function buildWorld(opts: WorldOptions): WorldHandle {
     return { throttle: 0, steer: 0, boost: false };
   };
 
-  // Touch stick.
-  hud.stick.addEventListener('pointerdown', (e) => {
+  // Touch stick: it appears under the thumb anywhere on the lower left of the
+  // screen and follows it, so there is no small target to find. A quick tap
+  // there still sends the craft to that spot.
+  const zone = document.createElement('div');
+  zone.className = 'w-stickzone';
+  hud.stick.parentElement!.prepend(zone);   // first, so the map, card and buttons stay on top
+  const knob = hud.stick.querySelector<HTMLElement>('i')!;
+  zone.addEventListener('pointerdown', (e) => {
     if (!driving) return;
-    const knob = hud.stick.querySelector<HTMLElement>('i')!;
-    const rect = hud.stick.getBoundingClientRect();
-    const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2, R = rect.width / 2 - 18;
-    hud.stick.setPointerCapture(e.pointerId);
+    e.preventDefault();
+    const R = 52, cx = e.clientX, cy = e.clientY, t0 = performance.now();
+    let travelled = 0;
+    hud.stick.style.left = `${cx - 62}px`; hud.stick.style.top = `${cy - 62}px`;
+    hud.stick.classList.add('is-held');
+    zone.setPointerCapture(e.pointerId);
     const move = (ev: PointerEvent) => {
       let dx = ev.clientX - cx, dy = ev.clientY - cy;
       const d = Math.hypot(dx, dy);
+      travelled = Math.max(travelled, d);
       if (d > R) { dx *= R / d; dy *= R / d; }
       stick.x = dx / R; stick.y = dy / R;
       knob.style.transform = `translate(${dx}px, ${dy}px)`;
+      if (d > 10) nudge();
     };
-    const up = () => {
+    const up = (ev: PointerEvent) => {
       stick.x = stick.y = 0; knob.style.transform = '';
-      hud.stick.removeEventListener('pointermove', move);
-      hud.stick.removeEventListener('pointerup', up);
-      hud.stick.removeEventListener('pointercancel', up);
+      hud.stick.classList.remove('is-held');
+      hud.stick.style.left = hud.stick.style.top = '';
+      zone.removeEventListener('pointermove', move);
+      zone.removeEventListener('pointerup', up);
+      zone.removeEventListener('pointercancel', up);
+      if (ev.type === 'pointerup' && travelled < 8 && performance.now() - t0 < 300) {
+        const hit = pick(ev.clientX, ev.clientY);
+        if (hit) { target = { x: hit.x, z: hit.z }; nudge(); }
+      }
     };
-    move(e);
-    hud.stick.addEventListener('pointermove', move);
-    hud.stick.addEventListener('pointerup', up);
-    hud.stick.addEventListener('pointercancel', up);
+    zone.addEventListener('pointermove', move);
+    zone.addEventListener('pointerup', up);
+    zone.addEventListener('pointercancel', up);
   });
 
   // Click or tap the ground to travel there; wheel to pull the camera in or out.
@@ -284,6 +314,7 @@ export function buildWorld(opts: WorldOptions): WorldHandle {
 
   // ---- Frame ----
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
+  let camYaw = craft.heading, shakeT = 0;
   const chasePos = new THREE.Vector3(), chaseLook = new THREE.Vector3();
   const orbitPos = new THREE.Vector3(), orbitLook = new THREE.Vector3(0, 0, 0);
   const tmp = new THREE.Vector3(), lookMix = new THREE.Vector3();
@@ -297,13 +328,13 @@ export function buildWorld(opts: WorldOptions): WorldHandle {
     const input = driving && !leaving ? readInput() : { throttle: 0, steer: 0, boost: false };
     if (input.throttle || input.steer) nudge();
     stepCraft(craft, input, world, dt);
-    model.root.position.set(craft.x, craft.y + Math.sin(t * 2.2) * 0.03, craft.z);
+    model.root.position.set(craft.x, craft.y + Math.sin(t * 2.2) * 0.035 * (1 - Math.min(1, Math.abs(forwardSpeed(craft)) / 8)), craft.z);
     model.root.rotation.y = craft.heading;
     model.body.rotation.set(-craft.pitch, 0, -craft.bank, 'YXZ');
     const ground = Math.max(island.heightAt(craft.x, craft.z), 0);
     model.shadow.position.set(craft.x, ground + 0.05, craft.z);
     model.shadow.rotation.z = craft.heading;
-    model.under.intensity = 4 + Math.abs(input.throttle) * 3 + Math.sin(t * 9) * 0.4;
+    model.under.intensity = 4 + Math.abs(craft.throttle) * 3 + craft.boost * 3 + Math.sin(t * 9) * 0.4;
     if (craft.odometer > nextMark) { nextMark = craft.odometer + 1.05; if (driving) dropMark(craft.x, craft.z); }
 
     if (target) {
@@ -319,24 +350,77 @@ export function buildWorld(opts: WorldOptions): WorldHandle {
     const orbitA = t * 0.045 + 0.6;
     orbitPos.set(Math.cos(orbitA) * 58, 38, Math.sin(orbitA) * 58);
     const speed = forwardSpeed(craft);
-    const back = (7 + Math.max(0, speed) * 0.18) * zoom, up = 3.1 * zoom + 0.4;
-    chasePos.set(craft.x - Math.sin(craft.heading) * back, craft.y + up, craft.z - Math.cos(craft.heading) * back);
+    const speedN = Math.min(1, Math.max(0, speed) / TOP_SPEED);
+    const boostN = Math.min(1, Math.max(0, speed - TOP_SPEED) / (BOOST_SPEED - TOP_SPEED));
+    // The camera swings round after the craft rather than being bolted to it,
+    // and looks a little toward where it is sliding.
+    let yawGap = craft.heading - camYaw;
+    yawGap = Math.atan2(Math.sin(yawGap), Math.cos(yawGap));
+    camYaw += yawGap * (1 - Math.exp(-dt * (2.6 + speedN * 1.6)));
+    const back = (6.2 + speedN * 2.6 + boostN * 1.4) * zoom, up = (2.5 + speedN * 0.5) * zoom + 0.4;
+    chasePos.set(craft.x - Math.sin(camYaw) * back, craft.y + up, craft.z - Math.cos(camYaw) * back);
     const floor = Math.max(island.heightAt(chasePos.x, chasePos.z), 0) + 1.1;
     if (chasePos.y < floor) chasePos.y = floor;
-    chaseLook.set(craft.x + Math.sin(craft.heading) * 2.5, craft.y + 0.6, craft.z + Math.cos(craft.heading) * 2.5);
+    const ahead = 2.5 + Math.max(0, speed) * 0.28;
+    chaseLook.set(craft.x + Math.sin(craft.heading) * ahead + craft.vx * 0.12, craft.y + 0.5,
+      craft.z + Math.cos(craft.heading) * ahead + craft.vz * 0.12);
     if (focus.amount > 0 && near) {
       chaseLook.lerp(tmp.set(near.x, near.top - 1, near.z), focus.amount);
       chasePos.lerp(tmp.set(near.x + (chasePos.x - near.x) * 0.45, near.top + 0.5, near.z + (chasePos.z - near.z) * 0.45), focus.amount * 0.8);
     }
-    const k = camReady ? 1 - Math.exp(-dt * 4.2) : 1;
+    const kPos = camReady ? 1 - Math.exp(-dt * 6) : 1;
+    const kLook = camReady ? 1 - Math.exp(-dt * 9) : 1;
     camReady = true;
     const desiredPos = tmp.copy(orbitPos).lerp(chasePos, intro.blend);
-    camPos.lerp(desiredPos, intro.blend > 0.999 ? k : 1);
-    camLook.lerp(lookMix.copy(orbitLook).lerp(chaseLook, intro.blend), intro.blend > 0.999 ? k : 1);
+    camPos.lerp(desiredPos, intro.blend > 0.999 ? kPos : 1);
+    camLook.lerp(lookMix.copy(orbitLook).lerp(chaseLook, intro.blend), intro.blend > 0.999 ? kLook : 1);
     camera.position.copy(camPos);
+    // A faint tremor flat out on boost.
+    if (boostN > 0.2 && intro.blend > 0.999) {
+      shakeT += dt * 38;
+      camera.position.x += Math.sin(shakeT * 1.3) * 0.025 * boostN;
+      camera.position.y += Math.sin(shakeT * 1.7 + 1) * 0.02 * boostN;
+    }
     camera.lookAt(camLook);
-    camera.fov += (46 + Math.min(1, Math.max(0, speed) / 11) * 10 - camera.fov) * Math.min(1, dt * 3);
+    // Roll the view a touch into turns.
+    camera.rotateZ(craft.bank * 0.12 * intro.blend);
+    const wantFov = 48 + speedN * 10 + boostN * 8;
+    camera.fov += (wantFov - camera.fov) * Math.min(1, dt * 4);
     camera.updateProjectionMatrix();
+
+    // Exhaust, dust and spray, in step with how hard the craft is working.
+    if (driving) {
+      const fx = Math.sin(craft.heading), fz = Math.cos(craft.heading);
+      const rx = -fz, rz = fx;
+      const effort = Math.max(0, craft.throttle) * (0.6 + speedN * 0.4) + craft.boost * 0.8;
+      exhaustDue += dt * effort * 70;
+      while (exhaustDue > 1) {
+        exhaustDue -= 1;
+        const side = Math.random() < 0.5 ? -1 : 1;
+        const jx = craft.x + rx * side * 0.55 - fx * 0.45, jz = craft.z + rz * side * 0.55 - fz * 0.45;
+        exhaust.emit(jx, craft.y - 0.05, jz,
+          craft.vx * 0.4 - fx * (2 + craft.boost * 3) + (Math.random() - 0.5) * 0.6, (Math.random() - 0.2) * 0.4,
+          craft.vz * 0.4 - fz * (2 + craft.boost * 3) + (Math.random() - 0.5) * 0.6,
+          0.07 + craft.boost * 0.05, 0.35 + Math.random() * 0.25);
+      }
+      const h = island.heightAt(craft.x, craft.z);
+      const moving = Math.hypot(craft.vx, craft.vz);
+      dustDue += dt * Math.min(1, moving / 8) * (28 + Math.abs(craft.slip) * 18);
+      while (dustDue > 1) {
+        dustDue -= 1;
+        const side = (Math.random() - 0.5) * 1.4;
+        const px = craft.x - fx * 0.6 + rx * side, pz = craft.z - fz * 0.6 + rz * side;
+        const out = side * 1.5 + craft.slip * 0.15;
+        if (h < 0.02) {
+          spray.emit(px, 0.08, pz, rx * out - craft.vx * 0.1, 0.8 + Math.random() * 0.8, rz * out - craft.vz * 0.1,
+            0.09, 0.45 + Math.random() * 0.3);
+        } else {
+          dust.emit(px, Math.max(island.heightAt(px, pz), 0) + 0.12, pz, rx * out, 0.25 + Math.random() * 0.4, rz * out,
+            0.22 + Math.random() * 0.18, 0.7 + Math.random() * 0.5);
+        }
+      }
+    }
+    exhaust.update(dt); dust.update(dt); spray.update(dt);
 
     // What is close by.
     let best: Landmark | null = null, bestD = Infinity;

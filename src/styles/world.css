@@ -110,7 +110,10 @@ html:not(.is-world) .w { display: none; }
   position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%;
   background: rgb(241 236 226 / 0.85); box-shadow: 0 0 24px rgb(242 179 107 / 0.5);
 }
-.w:not(.is-driving) :is(.w-map, .w-keys, .w-stick, .w-readout, .w-card) { display: none; }
+.w-stickzone { display: none; position: absolute; left: 0; bottom: 0; width: 55%; height: 55%; touch-action: none; -webkit-user-select: none; user-select: none; }
+.w-stick.is-held { opacity: 1; }
+.w:not(.is-driving) :is(.w-map, .w-keys, .w-stick, .w-stickzone, .w-readout, .w-card) { display: none; }
+.is-world .stage { touch-action: none; }
 .w-wipe { position: fixed; inset: 0; z-index: 30; visibility: hidden; pointer-events: none; }
 
 /* Plain page: way back to the island */
@@ -124,7 +127,10 @@ html:not(.is-world) .w { display: none; }
 .back-island[hidden] { display: none; }
 
 @media (pointer: coarse) {
-  .w-stick { display: block; }
+  .w-stickzone { display: block; }
+  /* The stick rests bottom left as a hint, then jumps to wherever the thumb lands. */
+  .w-stick { display: block; pointer-events: none; opacity: 0.55; transition: opacity 0.2s; left: 1.2rem; top: auto; bottom: 1.2rem; }
+  .w-stick.is-held { bottom: auto; transition: none; }
   .w-map { width: 112px; height: 112px; top: 4.2rem; bottom: auto; }
   .w-card { bottom: 9.5rem; }
   .w-keys { bottom: auto; top: 3.4rem; white-space: normal; text-align: center; width: 80vw; line-height: 1.4; }
