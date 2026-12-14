@@ -42,7 +42,7 @@ export const person = {
   firstRepo: { name: '', date: '' },
   bio: [
     'I am a developer in Lucknow who builds interactive websites: type that reacts, scenes you can fly through, and transitions that carry you from one idea to the next. Most of what I make starts as a sketch and ends as an open repository.',
-    'I am also studying to become a data analyst, which is why this site is drawn from data. Every hill on the map is a week of my own commits. Next I want to work with teams who care about how things feel as much as how they work.',
+    'I am also studying to become a data analyst, which is why this site is drawn from data. Every square in my name at the top is one day of my own code. Next I want to work with teams who care about how things feel as much as how they work.',
   ],
   photo: { src: '', alt: 'Portrait of Md Ashfaq' },
   tools: ['TypeScript', 'Three.js', 'GSAP', 'React', 'Vite', 'SwiftUI', 'Claude Code'],

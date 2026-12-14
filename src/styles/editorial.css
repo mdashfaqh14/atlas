@@ -117,8 +117,10 @@ body::after {
   transform: scaleY(0); transform-origin: bottom; transition: transform 0.6s var(--ease-expo);
 }
 .row__title { overflow: hidden; }
-.row__word { display: block; font: 420 clamp(2.6rem, 1rem + 7.2vw, 9.5rem) / 0.92 var(--font-display); letter-spacing: -0.05em; text-transform: uppercase; white-space: nowrap; }
+.row__word { display: block; font: 420 var(--row-size, clamp(2.6rem, 1rem + 7.2vw, 9.5rem)) / 0.92 var(--font-display); letter-spacing: -0.05em; text-transform: uppercase; white-space: nowrap; }
 .row__word .ch { --w: 420; }
+.is-measuring .row__word { font-size: 100px !important; }
+.is-measuring .row__word .ch { font-weight: 820 !important; }
 .row__sum { color: var(--ink-quiet); font-size: var(--step--1); line-height: 1.4; transition: color 0.4s; }
 .row__year { justify-self: end; transition: color 0.4s; }
 .row__n { transition: color 0.4s; }
@@ -160,7 +162,7 @@ body::after {
 /* Contact: one enormous line, then the links. */
 .contact { padding: clamp(6rem, 20vh, 12rem) 0 var(--pad); margin-top: clamp(4rem, 12vh, 8rem); }
 .contact__big { margin: 0; padding: clamp(2rem, 5vw, 4rem) var(--pad) 0; overflow: hidden; }
-.contact__big, .contact__big a { display: block; font: 800 100px / 0.85 var(--font-display); letter-spacing: -0.06em; text-transform: uppercase; }
+.contact__big, .contact__big a { display: block; font: 800 100px / 0.85 var(--font-display); letter-spacing: -0.035em; text-transform: uppercase; }
 .contact__big .ch { --w: 800; }
 .contact__list { list-style: none; display: flex; flex-wrap: wrap; gap: 0.6rem; padding: 2.4rem var(--pad); margin: 0; }
 .contact__list a {

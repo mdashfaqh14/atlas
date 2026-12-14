@@ -15,11 +15,15 @@ export function startClock(): void {
 
 /** Set an element's font size so its text fills its box from edge to edge. */
 export function fitText(el: HTMLElement, max = Infinity): void {
+  const range = document.createRange();
   const fit = () => {
     el.style.fontSize = '100px';
     el.style.whiteSpace = 'nowrap';
-    const w = el.scrollWidth, box = el.parentElement!.clientWidth;
-    el.style.fontSize = `${Math.min(max, (100 * box) / Math.max(1, w)) * 0.995}px`;
+    range.selectNodeContents(el);
+    const w = range.getBoundingClientRect().width;
+    const cs = getComputedStyle(el);
+    const box = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    el.style.fontSize = `${Math.min(max, (100 * box) / Math.max(1, w)) * 0.98}px`;
   };
   fit();
   document.fonts.ready.then(fit);

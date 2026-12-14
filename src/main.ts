@@ -89,6 +89,25 @@ async function startHero() {
   return name;
 }
 
+/** Size every work title the same, so the longest one still fits at its boldest. */
+function fitRows() {
+  const index = document.querySelector<HTMLElement>('[data-work]')!;
+  const fit = () => {
+    index.classList.add('is-measuring');
+    let k = Infinity;
+    index.querySelectorAll<HTMLElement>('.row__word').forEach((w) => {
+      const box = w.parentElement!.clientWidth;
+      k = Math.min(k, (100 * box) / Math.max(1, w.scrollWidth));
+    });
+    index.classList.remove('is-measuring');
+    const cap = Math.min(152, Math.max(41.6, 16 + 0.072 * window.innerWidth));
+    index.style.setProperty('--row-size', `${Math.min(cap, k * 0.98).toFixed(1)}px`);
+  };
+  fit();
+  document.fonts.ready.then(fit);
+  new ResizeObserver(fit).observe(index);
+}
+
 /** Each title in the work list: covers follow the pointer, the row fills orange. */
 function startWork() {
   const float = document.querySelector<HTMLElement>('[data-float]')!;
@@ -187,10 +206,11 @@ async function boot() {
     gsap.timeline()
       .from('.bar > *', { y: -30, autoAlpha: 0, duration: 1, ease: 'expo.out', stagger: 0.08 }, 0.2)
       .from('.hero__top span', { y: 20, autoAlpha: 0, duration: 1, ease: 'expo.out', stagger: 0.06 }, 0.3)
-      .from('.hero__foot > *', { y: 30, autoAlpha: 0, duration: 1.2, ease: 'expo.out', stagger: 0.1 }, 1.4);
+      .from('.hero__foot > *', { y: 30, autoAlpha: 0, duration: 1.2, ease: 'expo.out', stagger: 0.1, clearProps: 'opacity,visibility,transform' }, 1.4);
   }
   name.intro(2.4);
   startWork();
+  fitRows();
   startMarquee();
   startManifesto();
   startHello();
