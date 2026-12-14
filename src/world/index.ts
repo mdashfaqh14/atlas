@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { color, float, sin, time } from 'three/tsl';
+import { color, float, sin, time, uv } from 'three/tsl';
 import { gsap } from '../kit/motion';
 import type { Stage } from '../kit/stage';
 import type { Cursor } from '../kit/cursor';
@@ -18,6 +18,7 @@ import { createCraftModel, createMonument, createOrigin, createLighthouse } from
 import { createMinimap } from './minimap';
 import { buildHud, type Hud } from './hud';
 import { createSound } from './sound';
+import { createGame, PAINTS, LAP_TARGET, CHAOS_TARGET, type GoalId, type PaintId } from './game';
 
 export interface Landmark {
   kind: 'project' | 'about' | 'contact';
@@ -158,6 +159,28 @@ export function buildWorld(opts: WorldOptions): WorldHandle {
   const model = createCraftModel();
   scene.add(model.root, model.shadow);
 
+  // Survey shards: one floating just past each project, on the far side from
+  // the middle, each under a tall beam you can follow from anywhere.
+  const shards = island.projects.map((s, i) => {
+    const a = Math.atan2(s.x, s.z);
+    const x = s.x + Math.sin(a) * 3.1, z = s.z + Math.cos(a) * 3.1;
+    const y = Math.max(island.heightAt(x, z), 0) + 1.05;
+    const accent = projects[i].accent;
+    const mat = new THREE.MeshPhysicalNodeMaterial({ color: accent, roughness: 0.1, metalness: 0.3, clearcoat: 1 });
+    mat.emissiveNode = color(accent).mul(sin(time.mul(4).add(i)).mul(0.3).add(0.9));
+    const mesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), mat);
+    mesh.scale.y = 1.5;
+    mesh.position.set(x, y, z);
+    const beamMat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+    beamMat.colorNode = color(accent);
+    beamMat.opacityNode = uv().y.oneMinus().pow(1.5).mul(0.38);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.22, 30, 10, 1, true), beamMat);
+    beam.position.set(x, y + 15, z);
+    land.add(mesh, beam);
+    return { i, x, y, z, mesh, beam, accent, taken: false };
+  });
+  const finale = { lit: 0, done: false, warned: false };
+
   // Everything solid casts and catches shadows; glows and beams do not.
   scene.traverse((o) => {
     const mesh = o as THREE.Mesh;
@@ -208,7 +231,43 @@ export function buildWorld(opts: WorldOptions): WorldHandle {
   scene.add(targetRing);
   let target: { x: number; z: number } | null = null;
 
+  const sparks = createPuffs(120, '#ffd27a', 3, true);
+  scene.add(sparks.mesh);
+  const burst = (x: number, y: number, z: number, n: number, speed: number, fx = sparks, size = 0.07, life = 0.5) => {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, e = Math.random() * 1.2, sp = speed * (0.4 + Math.random() * 0.8);
+      fx.emit(x, y, z, Math.cos(a) * Math.cos(e) * sp, Math.sin(e) * sp + 0.5, Math.sin(a) * Math.cos(e) * sp, size * (0.6 + Math.random() * 0.8), life * (0.6 + Math.random() * 0.8));
+    }
+  };
+
   const hud = buildHud(landmarks);
+  const touchUi = window.matchMedia('(pointer: coarse)').matches;
+  const game = createGame(document.querySelector<HTMLElement>('[data-world-ui]')!, touchUi);
+  const applyPaint = (id: PaintId) => {
+    const p = PAINTS[id];
+    model.paint.color.set(p.hex);
+    model.paint.metalness = p.metal ? 0.85 : 0.05;
+    model.paint.roughness = p.metal ? 0.2 : 0.32;
+  };
+  applyPaint(game.state.paint);
+  game.onPaint((id) => {
+    applyPaint(id);
+    sound.chime(1.5);
+    gsap.fromTo(model.root.scale, { x: 1.25, y: 0.8, z: 1.25 }, { x: 1, y: 1, z: 1, duration: 0.6, ease: 'elastic.out(1, 0.4)' });
+  });
+  const goalDone = (id: GoalId, text: string) => {
+    const paint = game.complete(id);
+    if (!paint) return;
+    const p = PAINTS[paint];
+    hud.toast(`${text} · ${p.name} paint unlocked, press ${touchUi ? 'its swatch' : 'C'} to wear it`, p.hex);
+    sound.fanfare(id === 'lit');
+    if (game.state.goals.length === 7) setTimeout(() => { hud.toast('Every goal done. You have seen the whole island', '#ffd27a'); sound.fanfare(true); }, 2600);
+  };
+  // Older visits may already have done some of these.
+  if (localStorage.getItem('atlas:found')) game.complete('secret');
+  if (game.done('lit')) { finale.lit = 1; finale.done = true; light.setLit(1); }
+  for (const sh of shards) if (game.state.shards.includes(sh.i)) { sh.taken = true; sh.mesh.visible = false; sh.beam.visible = false; }
+  let slowUntil = 0, fovKick = 0, lastBoost = false, rampAt = -9, guideClock = 0;
   const minimap = createMinimap(hud.map, island);
 
   // ---- Input ----
@@ -229,6 +288,11 @@ export function buildWorld(opts: WorldOptions): WorldHandle {
     if (down && (k === 'e' || k === 'enter') && near && !(e.target as HTMLElement)?.closest?.('button, a')) { e.preventDefault(); open(near); }
     if (down && k === 'r') { phys.reset(0, 4.5, craft.heading, 1.5); target = null; camYaw = craft.heading; }
     if (down && k === ' ' && !e.repeat) hop();
+    if (down && k === 'c' && !e.repeat) {
+      const have = game.unlocked();
+      game.setPaint(have[(have.indexOf(game.state.paint) + 1) % have.length]);
+      if (have.length === 1) hud.toast('Finish a goal to unlock another paint');
+    }
     if (down && k === 'h' && !e.repeat) { sound.horn(); hornCount++; if (hornCount === 5) hud.toast('Beep beep. Nobody is out here but you'); }
     if (down && k === 'l') opts.onList();
   };
@@ -363,7 +427,10 @@ export function buildWorld(opts: WorldOptions): WorldHandle {
   }
   function hop() {
     if (!driving || leaving) return;
-    if (phys.hop()) { sound.whoosh(); nudge(); }
+    if (phys.hop()) {
+      sound.whoosh(); nudge(); game.advance('jump');
+      burst(craft.x, craft.y - 0.2, craft.z, 10, 2.5, dust, 0.25, 0.7);
+    }
   }
   function start() {
     if (driving) return;
@@ -381,17 +448,29 @@ export function buildWorld(opts: WorldOptions): WorldHandle {
   props.onKnock((n) => {
     const { total } = props.knocked();
     hud.setCount(n, total);
-    sound.thud(0.15);
+    if (n >= CHAOS_TARGET) goalDone('chaos', `${CHAOS_TARGET} things knocked over`);
     const msg = n === total ? 'Everything knocked over. Thank you for playing' : milestones.get(n);
     if (msg) hud.toast(msg);
   });
-  props.onStrike(() => { hud.toast('Strike! All ten pins down', '#c2372c'); sound.chime(1.5); });
+  props.onStrike(() => {
+    if (game.done('strike')) { hud.toast('Strike! All ten pins down', '#c2372c'); sound.chime(1.5); }
+    goalDone('strike', 'Strike! All ten pins down');
+  });
+  // Every toy has its own knock, a few sparks, and a hard hit freezes the moment for a beat.
+  props.onHit((h) => {
+    const k = Math.min(1, h.speed / 9);
+    sound.hit(h.kind, k);
+    burst(h.x, h.y, h.z, Math.round(3 + k * 10), 2 + k * 4, sparks, 0.05 + k * 0.04, 0.35);
+    if (h.speed > 6 && performance.now() > slowUntil + 400) { slowUntil = performance.now() + 70; bump = Math.max(bump, 0.25 * k); }
+  });
   hud.onList(() => opts.onList());
   hud.onOpen(() => { if (near) open(near); });
 
   function nudge() {
     if (!movedOnce) { movedOnce = true; hud.hideKeys(); }
   }
+  // While the first-minute guide runs, it teaches the keys one at a time instead of the full list.
+  if (game.guide()) document.querySelector<HTMLElement>('[data-w-keys]')?.style.setProperty('display', 'none');
 
   function open(l: Landmark) {
     if (leaving) return;
@@ -434,8 +513,24 @@ export function buildWorld(opts: WorldOptions): WorldHandle {
     // Drive.
     const input = driving && !leaving ? readInput() : { throttle: 0, steer: 0, boost: false };
     if (input.throttle || input.steer) nudge();
-    phys.step(input, dt);
+    // Hit-stop: a big hit slows the world to a crawl for a few frames.
+    const simDt = performance.now() < slowUntil ? dt * 0.08 : dt;
+    phys.step(input, simDt);
     props.update();
+    // Boost kicks the camera back and pops the thrusters.
+    if (input.boost && !lastBoost && driving && Math.max(0, input.throttle) > 0) {
+      sound.boost(); fovKick = 9;
+      burst(craft.x - Math.sin(craft.heading) * 0.6, craft.y, craft.z - Math.cos(craft.heading) * 0.6, 12, 3, exhaust, 0.1, 0.4);
+      if (craft.boost > 0 || input.boost) game.advance('boost');
+    }
+    lastBoost = !!input.boost && input.throttle > 0;
+    fovKick *= Math.exp(-3.5 * dt);
+    if (phys.landedAfter > 0.25) {
+      fovKick -= Math.min(6, phys.landedAfter * 4);
+      if (phys.landedAfter > 0.95) hud.toast(`${phys.landedAfter.toFixed(1)} s of air`, '#2fb3a5');
+      if (phys.landedAfter > 1.1 && performance.now() / 1000 - rampAt < phys.landedAfter + 1.2) goalDone('air', 'Big air off a sea ramp');
+    }
+    if (props.ramps.some((r) => Math.hypot(craft.x - r.x, craft.z - r.z) < 2.6)) rampAt = performance.now() / 1000;
     if (phys.impact > 0.12) {
       bump = Math.max(bump, phys.impact); sound.thud(phys.impact);
       // A ring of dust where it lands.
@@ -513,8 +608,8 @@ export function buildWorld(opts: WorldOptions): WorldHandle {
     camera.lookAt(camLook);
     // Roll the view a touch into turns.
     camera.rotateZ(Math.max(-0.4, Math.min(0.4, craft.bank)) * 0.12 * intro.blend);
-    const wantFov = 48 + speedN * 10 + boostN * 8;
-    camera.fov += (wantFov - camera.fov) * Math.min(1, dt * 4);
+    const wantFov = 48 + speedN * 10 + boostN * 8 + fovKick;
+    camera.fov += (wantFov - camera.fov) * Math.min(1, dt * 7);
     camera.updateProjectionMatrix();
 
     const fcx = craft.x * intro.blend, fcz = craft.z * intro.blend;
@@ -552,7 +647,56 @@ export function buildWorld(opts: WorldOptions): WorldHandle {
         }
       }
     }
-    exhaust.update(dt); dust.update(dt); spray.update(dt);
+    exhaust.update(dt); dust.update(dt); spray.update(dt); sparks.update(dt);
+
+    // The first-minute guide moves on as each thing is done, and never gets stuck.
+    const g = game.guide();
+    if (g && driving && !leaving) {
+      guideClock += dt;
+      if (g.id === 'drive' && craft.odometer > 5) game.advance('drive');
+      else if (g.id === 'crates' && props.crates() >= 3) { game.advance('crates'); hud.toast('Smashing', '#f2b36b'); }
+      else if (g.id === 'goal' && game.state.shards.length > 0) game.advance('goal');
+      if (guideClock > 30 && g.id !== 'goal') { game.advance(g.id); guideClock = 0; }
+      if (game.guide() !== g) guideClock = 0;
+    }
+
+    // Shards: spin, bob, and drive through one to take it.
+    for (const sh of shards) {
+      if (sh.taken) continue;
+      sh.mesh.rotation.y += dt * 2;
+      sh.mesh.position.y = (sh.y + Math.sin(t * 2.4 + sh.i) * 0.15) * rise.v;
+      if (driving && !leaving && Math.hypot(craft.x - sh.x, craft.z - sh.z) < 1.5 && Math.abs(craft.y - sh.y) < 2.2) {
+        sh.taken = true;
+        game.addShard(sh.i);
+        const got = game.state.shards.length;
+        sound.collect(got - 1);
+        burst(sh.x, sh.y, sh.z, 26, 5, sparks, 0.09, 0.7);
+        bump = Math.max(bump, 0.2);
+        gsap.to(sh.mesh.scale, { x: 0.01, y: 0.01, z: 0.01, duration: 0.35, ease: 'back.in(3)', onComplete: () => { sh.mesh.visible = false; } });
+        gsap.to(sh.beam.scale, { x: 0.01, z: 0.01, duration: 0.6, ease: 'power2.in', onComplete: () => { sh.beam.visible = false; } });
+        if (got === 4) goalDone('shards', 'All four survey shards. Now light the lighthouse');
+        else hud.toast(`Survey shard ${got} of 4`, sh.accent);
+        game.refresh();
+      }
+    }
+
+    // The lighthouse: bring all four shards and it lights up properly.
+    const toLight = Math.hypot(craft.x - island.lighthouse.x, craft.z - island.lighthouse.z);
+    if (driving && !leaving && !finale.done && toLight < light.collider + 3.2) {
+      if (game.state.shards.length >= 4) {
+        finale.done = true;
+        gsap.to(finale, { lit: 1, duration: 2.4, ease: 'power2.inOut', onUpdate: () => light.setLit(finale.lit) });
+        const ly = island.lighthouse.top + 4.7;
+        burst(island.lighthouse.x, ly, island.lighthouse.z, 60, 9, sparks, 0.12, 1.4);
+        setTimeout(() => burst(island.lighthouse.x, ly, island.lighthouse.z, 50, 12, sparks, 0.1, 1.6), 350);
+        gsap.fromTo(bloomStrength, { value: 2.2 }, { value: 1, duration: 3, ease: 'power2.out' });
+        bump = Math.max(bump, 0.5);
+        goalDone('lit', 'The lighthouse is lit. Thank you for exploring');
+      } else if (!finale.warned) {
+        finale.warned = true;
+        hud.toast(`The lighthouse needs all four survey shards (${game.state.shards.length} of 4)`, '#ffe3a6');
+      }
+    } else if (toLight > 9) finale.warned = false;
 
     // What is close by.
     let best: Landmark | null = null, bestD = Infinity;
@@ -588,6 +732,7 @@ export function buildWorld(opts: WorldOptions): WorldHandle {
           if (record) localStorage.setItem('atlas:lap', secs.toFixed(1));
           hud.toast(record ? `Lap of the island in ${secs.toFixed(1)} s. Your best` : `Lap in ${secs.toFixed(1)} s. Best is ${best.toFixed(1)} s`, '#ffd9a0');
           sound.chime(1.33);
+          if (secs < LAP_TARGET) goalDone('lap', `Lap in ${secs.toFixed(1)} s`);
           lap.sum = 0; lap.t = 0;
         }
       } else if (r < 14) { lap.last = null; }
@@ -599,8 +744,9 @@ export function buildWorld(opts: WorldOptions): WorldHandle {
       if (!secret.found && driving && Math.hypot(craft.x - secret.x, craft.z - secret.z) < 1.8) {
         secret.found = true;
         localStorage.setItem('atlas:found', '1');
-        hud.toast('You found the first commit, hidden out at sea', '#ffd27a');
-        sound.chime(2); sound.chime(1.5);
+        if (game.done('secret')) hud.toast('You found the first commit, hidden out at sea', '#ffd27a');
+        goalDone('secret', 'You found the first commit, hidden out at sea');
+        burst(secret.x, secret.y, secret.z, 30, 6, sparks, 0.08, 0.8);
         gsap.to(secret, { lift: 9, duration: 1.6, ease: 'power2.in' });
         gsap.to(secret.mesh.scale, { x: 0.01, y: 0.01, z: 0.01, duration: 1.6, ease: 'power2.in', onComplete: () => { secret.mesh.visible = false; } });
       }

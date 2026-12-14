@@ -28,6 +28,10 @@ export interface PhysicsCraft {
   grounded(): boolean;
   /** How hard the craft hit something on the last step, 0 when nothing. */
   impact: number;
+  /** Seconds since the pads last touched anything. */
+  air: number;
+  /** Set when the craft has just landed after this many seconds in the air. */
+  landedAfter: number;
   craft: Craft;
 }
 
@@ -126,7 +130,7 @@ export function createPhysics(island: PhysicsIsland, solids: Solid[], start: { x
   const grounded = () => vehicle.wheelInfos.some((w) => w.isInContact);
 
   const pc: PhysicsCraft = {
-    world, chassis, vehicle, craft, impact: 0, grounded, reset,
+    world, chassis, vehicle, craft, impact: 0, air: 0, landedAfter: 0, grounded, reset,
     hop() {
       if (!grounded()) return false;
       chassis.applyImpulse(new CANNON.Vec3(0, chassis.mass * 6.5, 0));
@@ -188,6 +192,10 @@ export function createPhysics(island: PhysicsIsland, solids: Solid[], start: { x
       world.step(1 / 60, dt, 4);
       const dv = Math.hypot(v.x - lastV.x, v.y - lastV.y, v.z - lastV.z);
       pc.impact = dv > 4 ? Math.min(1, (dv - 4) / 10) : 0;
+
+      // Time in the air, for jump challenges.
+      pc.landedAfter = 0;
+      if (grounded()) { if (pc.air > 0.25) pc.landedAfter = pc.air; pc.air = 0; } else pc.air += dt;
 
       // Upside down or on its side for a moment: flip back onto its pads.
       if (up.y < 0.3) flippedFor += dt; else flippedFor = 0;

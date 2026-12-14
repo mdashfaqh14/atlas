@@ -20,6 +20,14 @@ export interface Sound {
   whoosh(): void;
   /** A friendly two-note horn. */
   horn(): void;
+  /** A toy being hit: each material has its own voice. strength 0..1. */
+  hit(material: 'crate' | 'stone' | 'cone' | 'pin' | 'globe', strength: number): void;
+  /** A sparkling rising run, for picking something up. */
+  collect(step?: number): void;
+  /** A short tune for finishing a goal. */
+  fanfare(big?: boolean): void;
+  /** A rising sweep as the boost kicks in. */
+  boost(): void;
   onChange(fn: (on: boolean) => void): void;
 }
 
@@ -30,6 +38,7 @@ export function createSound(): Sound {
   let oscA: OscillatorNode, oscB: OscillatorNode;
   let noiseBuf: AudioBuffer;
   let lastThud = 0;
+  let hitTimes: number[] = [];
   const fns: ((on: boolean) => void)[] = [];
 
   function build() {
@@ -150,6 +159,75 @@ export function createSound(): Sound {
         o.connect(lp).connect(g).connect(master);
         o.start(now + d); o.stop(now + d + 0.25);
       });
+    },
+    hit(material, strength) {
+      if (!ctx || !wanted) return;
+      const now = ctx.currentTime;
+      // Keep a flurry of hits from turning into noise.
+      hitTimes = hitTimes.filter((t) => now - t < 0.25);
+      if (hitTimes.length > 4) return;
+      hitTimes.push(now);
+      const v = Math.min(1, 0.25 + strength);
+      const tone = (type: OscillatorType, f0: number, f1: number, dur: number, gain: number, delay = 0) => {
+        const o = ctx!.createOscillator(), g = ctx!.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(f0 * (0.94 + Math.random() * 0.12), now + delay);
+        o.frequency.exponentialRampToValueAtTime(f1, now + delay + dur);
+        g.gain.setValueAtTime(gain * v, now + delay);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + delay + dur);
+        o.connect(g).connect(master);
+        o.start(now + delay); o.stop(now + delay + dur + 0.02);
+      };
+      const noise = (freq: number, q: number, dur: number, gain: number) => {
+        const src = ctx!.createBufferSource(); src.buffer = noiseBuf;
+        src.playbackRate.value = 1.5;
+        const f = ctx!.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq * (0.9 + Math.random() * 0.2); f.Q.value = q;
+        const g = ctx!.createGain();
+        g.gain.setValueAtTime(gain * v, now); g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        src.connect(f).connect(g).connect(master);
+        src.start(now, Math.random()); src.stop(now + dur + 0.02);
+      };
+      if (material === 'crate') { noise(900, 3, 0.09, 0.9); tone('triangle', 260, 140, 0.12, 0.2); }
+      else if (material === 'stone') { tone('sine', 110, 55, 0.25, 0.35); noise(300, 1, 0.15, 0.5); }
+      else if (material === 'cone') { tone('triangle', 620, 380, 0.07, 0.18); noise(2400, 4, 0.04, 0.3); }
+      else if (material === 'pin') { tone('sine', 1150, 900, 0.09, 0.16); tone('sine', 1720, 1400, 0.06, 0.08, 0.01); noise(3000, 6, 0.05, 0.25); }
+      else { tone('sine', 320, 140, 0.35, 0.25); tone('sine', 480, 240, 0.3, 0.08, 0.02); }
+    },
+    collect(step = 0) {
+      if (!ctx || !wanted) return;
+      const now = ctx.currentTime;
+      const base = 659.25 * Math.pow(2, step / 12);
+      [0, 4, 7, 12, 16].forEach((semi, i) => {
+        const o = ctx!.createOscillator(), g = ctx!.createGain();
+        o.type = i % 2 ? 'triangle' : 'sine';
+        o.frequency.value = base * Math.pow(2, semi / 12);
+        const t0 = now + i * 0.055;
+        g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.09, t0 + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.6);
+        o.connect(g).connect(master); o.start(t0); o.stop(t0 + 0.65);
+      });
+    },
+    fanfare(big = false) {
+      if (!ctx || !wanted) return;
+      const now = ctx.currentTime;
+      const notes = big ? [[523.25, 0], [659.25, 0.14], [783.99, 0.28], [1046.5, 0.42], [783.99, 0.62], [1046.5, 0.76], [1318.5, 0.9]] : [[587.33, 0], [739.99, 0.12], [880, 0.24], [1174.7, 0.4]];
+      notes.forEach(([f, d], i) => {
+        const o = ctx!.createOscillator(), g = ctx!.createGain(), lp = ctx!.createBiquadFilter();
+        o.type = 'sawtooth'; o.frequency.value = f;
+        lp.type = 'lowpass'; lp.frequency.value = 2200;
+        const len = i === notes.length - 1 ? (big ? 1.6 : 0.8) : 0.18;
+        g.gain.setValueAtTime(0.0001, now + d); g.gain.exponentialRampToValueAtTime(0.07, now + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, now + d + len);
+        o.connect(lp).connect(g).connect(master); o.start(now + d); o.stop(now + d + len + 0.05);
+      });
+    },
+    boost() {
+      if (!ctx || !wanted) return;
+      const now = ctx.currentTime;
+      const src = ctx.createBufferSource(); src.buffer = noiseBuf;
+      const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 2;
+      f.frequency.setValueAtTime(300, now); f.frequency.exponentialRampToValueAtTime(2600, now + 0.5);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.35, now + 0.08); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.6);
+      src.connect(f).connect(g).connect(master); src.start(now); src.stop(now + 0.65);
     },
     onChange(fn) { fns.push(fn); },
   };

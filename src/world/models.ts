@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { color, uv, float, smoothstep, time, sin, positionLocal, abs, fract, mix, step } from 'three/tsl';
+import { color, uv, float, smoothstep, time, sin, positionLocal, abs, fract, mix, step, uniform } from 'three/tsl';
 
 /** Turn a side profile (radius, length) into a smooth body along +z. */
 function lathe(profile: [number, number][], segments = 40): THREE.BufferGeometry {
@@ -105,7 +105,7 @@ export function createCraftModel() {
   shadow.rotation.x = -Math.PI / 2;
   shadow.renderOrder = 1;
 
-  return { root, body, shadow, under };
+  return { root, body, shadow, under, paint: cream };
 }
 
 /** A tall light that can be seen from across the island. */
@@ -256,8 +256,11 @@ export function createLighthouse() {
     g.add(post);
   }
   // Lantern room: glass round a bright lamp, under a dark dome with a vent.
+  // lit goes from 0 to 1 when the visitor brings all four shards: the lamp
+  // burns brighter and the beam reaches further.
+  const lit = uniform(0);
   const lampMat = new THREE.MeshBasicNodeMaterial();
-  lampMat.colorNode = color('#ffe3a6').mul(float(3).add(sin(time.mul(1.3)).mul(0.5)));
+  lampMat.colorNode = color('#ffe3a6').mul(float(3).add(sin(time.mul(1.3)).mul(0.5)).add(lit.mul(5)));
   const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.2, 20, 14), lampMat);
   lamp.position.y = 4.72;
   const glassMat = new THREE.MeshPhysicalNodeMaterial({ color: '#fff1d6', roughness: 0.05, metalness: 0, transparent: true, opacity: 0.35 });
@@ -282,7 +285,7 @@ export function createLighthouse() {
   sweep.position.y = 4.72;
   const coneMat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
   coneMat.colorNode = color('#ffe3a6');
-  coneMat.opacityNode = uv().y.pow(2.2).mul(0.32);
+  coneMat.opacityNode = uv().y.pow(2.2).mul(lit.mul(0.5).add(0.32));
   const coneGeo = new THREE.ConeGeometry(2.2, 26, 24, 1, true);
   coneGeo.translate(0, -13, 0);
   coneGeo.rotateZ(Math.PI / 2);
@@ -293,5 +296,6 @@ export function createLighthouse() {
   const glow = new THREE.PointLight('#ffd9a0', 4, 9, 1.6);
   glow.position.y = 4.72;
   g.add(glow);
-  return { group: g, sweep, collider: 1.2 };
+  const setLit = (v: number) => { lit.value = v; glow.intensity = 4 + v * 10; glow.distance = 9 + v * 10; sweep.scale.setScalar(1 + v * 0.4); };
+  return { group: g, sweep, collider: 1.2, setLit };
 }
