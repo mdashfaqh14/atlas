@@ -10,6 +10,6 @@ export function fillShared(): void {
       <li><a href="${l.github}" rel="me" data-cursor>GitHub</a></li>
       <li><a href="${l.x}" rel="me" data-cursor>X</a></li>`;
   });
-  document.querySelectorAll('[data-colophon]').forEach((el) => { el.textContent = person.colophon; });
+  document.querySelectorAll('[data-colophon]').forEach((el) => { el.textContent = `${person.colophon} Build ${__BUILD__}.`; });
   document.querySelectorAll('[data-year]').forEach((el) => { el.textContent = String(new Date().getFullYear()); });
 }

@@ -136,3 +136,23 @@ html:not(.is-world) .w { display: none; }
   .w-title__name { font-size: clamp(3.6rem, 1rem + 16vw, 6rem); }
   .w-bar__brand span { display: none; }
 }
+
+/* Shown on the plain page when the island could not start, with the reason and build. */
+.island-off {
+  position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 60;
+  width: min(92vw, 640px); margin: 0; padding: 10px 14px;
+  font: 400 0.74rem / 1.5 var(--font-mono); letter-spacing: 0.02em; color: var(--ink);
+  background: color-mix(in srgb, var(--bg, #0b0e1a) 88%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent); border-radius: 10px;
+  backdrop-filter: blur(8px);
+}
+.island-off__why { color: var(--ink-quiet); }
+.island-off a { color: var(--accent, #f2b36b); text-decoration: underline; text-underline-offset: 3px; }
+.is-world .island-off { display: none; }
+
+/* ?debug in the address: what the browser reports, for testing on a phone. */
+.debug-panel {
+  position: fixed; left: 8px; top: 8px; z-index: 99; max-width: min(94vw, 520px); max-height: 60vh; overflow: auto;
+  margin: 0; padding: 8px 10px; white-space: pre-wrap; word-break: break-word;
+  font: 11px / 1.45 ui-monospace, monospace; color: #b8ffb8; background: #000d; border-radius: 6px;
+}

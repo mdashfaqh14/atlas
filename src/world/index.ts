@@ -32,6 +32,8 @@ export interface WorldOptions {
   cursor: Cursor | null;
   /** Leave the island for the plain page, optionally at a section. */
   onList(section?: string): void;
+  /** Called once if the frame loop throws; the world then hands over to the list. */
+  onFail?(err: unknown): void;
 }
 
 export interface WorldHandle {
@@ -380,7 +382,7 @@ export function buildWorld(opts: WorldOptions): WorldHandle {
   let failed = false;
   stage.onFrame((dt, t) => {
     if (failed) return;
-    try { frame(dt, t); } catch (err) { failed = true; console.error('Island stopped:', err); opts.onList(); }
+    try { frame(dt, t); } catch (err) { failed = true; console.error('Island stopped:', err); opts.onList(); opts.onFail?.(err); }
   });
 
   return {

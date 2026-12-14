@@ -15,14 +15,15 @@ import { renderMap } from './scenes/map';
 import { coverSvg } from './scenes/cover';
 import { initWorkPreview } from './scenes/preview';
 import { buildWorld, type WorldHandle } from './world';
+import { describeError, forceIsland, note, renderDebug, showIslandOff } from './kit/diag';
 import { SplitText } from 'gsap/SplitText';
 import { person, projects, reportPlaceholders } from './content';
 import { fillShared } from './shared';
 
 const activity = loadActivity();
 const fractions = projectFractions(activity, projects.map((p) => p.date));
-/** The island needs motion; under reduced motion the plain page is the site. */
-const canWorld = !prefersReducedMotion();
+/** The island needs motion; under reduced motion the plain page is the site, unless ?island asks for it. */
+const canWorld = !prefersReducedMotion() || forceIsland;
 
 function fillPage() {
   fillShared();
@@ -71,17 +72,23 @@ async function boot() {
 
   let world: WorldHandle | null = null;
   if (canWorld) {
-    const ready = startWorld(cursor).catch((err) => {
+    // A slow shader compile must not leave the visitor on the loader: give up after 15 s.
+    const timeout = new Promise<never>((_, reject) => setTimeout(() => reject(new Error('the 3D scene took too long to start')), 15000));
+    const ready = Promise.race([startWorld(cursor), timeout]).catch((err) => {
       console.warn('The island could not start, showing the plain page instead.', err);
       root.classList.remove('is-world');
       root.classList.add('is-flat');
+      showIslandOff(err instanceof Error && err.message.startsWith('the 3D') ? err.message : describeError(err));
       return null;
     });
     await runLoader(activity.total, ready);
     world = await ready;
   } else {
     await runLoader(activity.total, Promise.resolve());
+    const q = new URLSearchParams(location.search); q.set('island', '');
+    showIslandOff('your device is set to reduce motion', { retry: `?${q.toString().replace(/=(&|$)/g, '$1')}` });
   }
+  renderDebug({ island: world ? `running (${root.dataset.backend})` : 'off' });
 
   const back = document.querySelector<HTMLButtonElement>('[data-back-island]')!;
   back.hidden = !world;
@@ -134,8 +141,10 @@ async function startWorld(cursor: Cursor | null): Promise<WorldHandle> {
   const handle = buildWorld({
     stage, activity, fractions, projects, cursor,
     onList: (section) => worldNav?.enterList(section),
+    onFail: (err) => { note(`island stopped: ${describeError(err)}`); showIslandOff(`it stopped while running (${describeError(err)})`); },
   });
   root.dataset.backend = stage.backend;
+  note(`island started on ${stage.backend}`);
   return handle;
 }
 

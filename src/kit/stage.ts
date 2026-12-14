@@ -22,7 +22,7 @@ export interface Stage {
  */
 export async function createStage(canvas: HTMLCanvasElement): Promise<Stage> {
   const coarse = window.matchMedia('(pointer: coarse)').matches;
-  const renderer = new THREE.WebGPURenderer({ canvas, antialias: !coarse, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGPURenderer({ canvas, antialias: !coarse, powerPreference: 'high-performance', forceWebGL: preferWebGL() });
   await renderer.init();
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, coarse ? 1.25 : 1.75));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -72,4 +72,19 @@ export async function createStage(canvas: HTMLCanvasElement): Promise<Stage> {
       renderer.dispose();
     },
   };
+}
+
+/**
+ * WebKit's WebGPU (Safari, and every browser on iPhone and iPad) is newer than
+ * its WebGL 2, so the island uses WebGL 2 there. ?webgpu or ?webgl in the
+ * address overrides the choice for testing.
+ */
+function preferWebGL(): boolean {
+  const q = new URLSearchParams(location.search);
+  if (q.has('webgl')) return true;
+  if (q.has('webgpu')) return false;
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const safari = /Safari\//.test(ua) && !/Chrome|Chromium|Edg\//.test(ua);
+  return ios || safari || !('gpu' in navigator);
 }
