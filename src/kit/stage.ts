@@ -24,7 +24,7 @@ export async function createStage(canvas: HTMLCanvasElement): Promise<Stage> {
   const coarse = window.matchMedia('(pointer: coarse)').matches;
   const renderer = new THREE.WebGPURenderer({ canvas, antialias: !coarse, powerPreference: 'high-performance' });
   await renderer.init();
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, coarse ? 1.5 : 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, coarse ? 1.25 : 1.75));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
 
   const scene = new THREE.Scene();

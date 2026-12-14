@@ -24,22 +24,14 @@
     </div>
 
     <canvas class="stage" data-stage aria-hidden="true"></canvas>
-    <div class="frame" aria-hidden="true">
-      <span class="frame__corner frame__corner--tl"></span><span class="frame__corner frame__corner--tr"></span>
-      <span class="frame__corner frame__corner--bl"></span><span class="frame__corner frame__corner--br"></span>
-      <span class="frame__coord frame__coord--l">26.85° N</span><span class="frame__coord frame__coord--r">80.95° E</span>
-      <span class="frame__scale"><i></i>1 week</span>
-    </div>
     <header class="bar">
       <a class="bar__brand" href="#main" data-cursor>Atlas<span>/ Md Ashfaq</span></a>
       <nav class="bar__nav" aria-label="Sections">
         <a href="#work" data-cursor>Work</a><a href="#about" data-cursor>About</a><a href="#contact" data-cursor>Contact</a>
       </nav>
     </header>
-    <div class="peak-labels" data-labels></div>
-    <div class="readout" data-readout aria-hidden="true">
-      <span data-readout-date></span><span data-readout-count></span>
-    </div>
+
+    <button class="back-island" type="button" data-back-island data-cursor hidden>Back to the island</button>
 
     <main id="main" class="content">
       <section class="opening" aria-labelledby="name">
@@ -47,7 +39,6 @@
         <h1 id="name" data-name data-split></h1>
         <p class="opening__statement" data-statement></p>
         <p class="opening__meta"><span data-first-repo></span> <span data-total></span></p>
-        <p class="opening__hint" aria-hidden="true">Scroll to fly over the work</p>
       </section>
 
       <section class="flight" data-flight aria-label="The landscape">
@@ -76,7 +67,7 @@
       </footer>
     </main>
 
-    <noscript><p class="noscript">This site needs JavaScript for its landscape. The work is listed on each project page.</p></noscript>
+    <noscript><p class="noscript">This site needs JavaScript for its island. The work is listed on each project page.</p></noscript>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
