@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import {
   color, mix, positionLocal, positionWorld, smoothstep, float, abs, fract, fwidth, exp, length, time, vec2, vec3,
-  max as tslMax, cos, normalize, dot, pow, reflect, cameraPosition,
+  max as tslMax, positionGeometry, cos, normalize, dot, pow, reflect, cameraPosition,
 } from 'three/tsl';
 import { sunDirection, palette } from '../scenes/atmosphere';
 import type { Island } from './island';
@@ -14,6 +14,20 @@ const line = (v: N, width: number): N => {
   const d = abs(fract(v.sub(0.5)).sub(0.5));
   return float(1).sub(smoothstep(float(0), fwidth(v).mul(width), d));
 };
+
+/** Join simple geometries into one (positions and normals only). */
+function merge(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const pos: number[] = [], nor: number[] = [];
+  for (const g of parts) {
+    const ng = g.index ? g.toNonIndexed() : g;
+    pos.push(...(ng.attributes.position.array as Float32Array));
+    nor.push(...(ng.attributes.normal.array as Float32Array));
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  return out;
+}
 
 /**
  * The island as a survey map come to life: indigo lowlands, warm sand on the
@@ -128,24 +142,49 @@ export function scatter(island: Island, keepClear: { x: number; z: number; r: nu
   }
 
   const group = new THREE.Group();
-  const coneGeo = new THREE.ConeGeometry(0.42, 1.5, 6);
-  coneGeo.translate(0, 1.05, 0);
-  const trunkGeo = new THREE.CylinderGeometry(0.06, 0.08, 0.4, 5);
-  trunkGeo.translate(0, 0.2, 0);
-  const pines = new THREE.InstancedMesh(coneGeo, new THREE.MeshStandardNodeMaterial({ color: '#232a3a', roughness: 0.9, flatShading: true }), trees.length);
+  // A pine of three stacked, slightly twisted cones.
+  const pineGeo = merge([
+    [0.5, 0.75, 0.55], [0.4, 0.68, 0.98], [0.27, 0.6, 1.38],
+  ].map(([r, h, y], i) => {
+    const g = new THREE.ConeGeometry(r, h, 7, 1);
+    g.rotateY(i * 0.45);
+    g.translate(0, y, 0);
+    return g;
+  }));
+  const trunkGeo = new THREE.CylinderGeometry(0.05, 0.08, 0.5, 6);
+  trunkGeo.translate(0, 0.25, 0);
+  const pineMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.85, flatShading: true });
+  // Darker at the foot of each tree, lighter at the tips, as if lit from the sky.
+  pineMat.colorNode = mix(color('#141a26'), color('#33405a'), smoothstep(0.2, 1.7, positionGeometry.y));
+  const pines = new THREE.InstancedMesh(pineGeo, pineMat, trees.length);
   const trunks = new THREE.InstancedMesh(trunkGeo, new THREE.MeshStandardNodeMaterial({ color: '#3a2a2a', roughness: 1 }), trees.length);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
+  const tint = new THREE.Color();
   trees.forEach((t, i) => {
     q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), t.x * 3.1);
     m.compose(p.set(t.x, t.y - 0.05, t.z), q, s.set(t.s, t.s * (0.9 + (i % 3) * 0.15), t.s));
     pines.setMatrixAt(i, m); trunks.setMatrixAt(i, m);
+    pines.setColorAt(i, tint.setHSL(0.6 + (rand() - 0.5) * 0.12, 0.25, 0.78 + rand() * 0.3));
   });
-  const rocks = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0),
-    new THREE.MeshStandardNodeMaterial({ color: '#4a4152', roughness: 0.95, flatShading: true }), stones.length);
+  // Rocks: an icosahedron pushed in and out so each face catches light differently.
+  const rockGeo = new THREE.IcosahedronGeometry(1, 1);
+  const rp = rockGeo.attributes.position as THREE.BufferAttribute;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < rp.count; i++) {
+    v.fromBufferAttribute(rp, i);
+    const n = 0.82 + 0.3 * (Math.sin(v.x * 4.1 + v.y * 2.3) * 0.5 + Math.sin(v.z * 3.7 - v.y * 5.1) * 0.5);
+    v.multiplyScalar(n);
+    if (v.y < -0.2) v.y = -0.2 - (v.y + 0.2) * 0.3;   // flatter underneath, so they sit
+    rp.setXYZ(i, v.x, v.y, v.z);
+  }
+  rockGeo.computeVertexNormals();
+  const rocks = new THREE.InstancedMesh(rockGeo,
+    new THREE.MeshStandardNodeMaterial({ color: '#4d4456', roughness: 0.9, flatShading: true }), stones.length);
   stones.forEach((st, i) => {
-    q.setFromEuler(new THREE.Euler(st.r, st.r * 2, 0));
-    m.compose(p.set(st.x, st.y + st.s * 0.3, st.z), q, s.set(st.s * 1.3, st.s, st.s));
+    q.setFromEuler(new THREE.Euler(st.r * 0.3, st.r * 2, 0));
+    m.compose(p.set(st.x, st.y + st.s * 0.15, st.z), q, s.set(st.s * 1.3, st.s * 0.9, st.s));
     rocks.setMatrixAt(i, m);
+    rocks.setColorAt(i, tint.setHSL(0.75, 0.08, 0.75 + rand() * 0.35));
   });
   group.add(pines, trunks, rocks);
   return { group, obstacles: trees.map((t) => ({ x: t.x, z: t.z, r: 0.32 * t.s })) };
