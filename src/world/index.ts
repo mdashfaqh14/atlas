@@ -138,6 +138,21 @@ export function buildWorld(opts: WorldOptions): WorldHandle {
     x: saved?.x ?? 0, z: saved?.z ?? 4.5, heading: saved?.heading ?? Math.atan2(first.x - 0, first.z - 4.5),
   });
   const craft = phys.craft;
+  // Secrets.
+  const lap = { last: null as number | null, sum: 0, t: 0 };
+  const secret = (() => {
+    const a = Math.atan2(island.lighthouse.z, island.lighthouse.x) + Math.PI * 0.85;
+    const x = Math.cos(a) * (island.limit - 2.5), z = Math.sin(a) * (island.limit - 2.5);
+    const mat = new THREE.MeshPhysicalNodeMaterial({ color: '#ffd27a', roughness: 0.15, metalness: 1, clearcoat: 1 });
+    mat.emissiveNode = color('#ffb84d').mul(sin(time.mul(3)).mul(0.25).add(0.6));
+    const mesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), mat);
+    mesh.position.set(x, 0.9, z);
+    const glow = new THREE.PointLight('#ffcf70', 4, 6, 1.6);
+    mesh.add(glow);
+    mesh.visible = !localStorage.getItem('atlas:found');
+    scene.add(mesh);
+    return { mesh, x, z, y: 0.9, lift: 0, found: false };
+  })();
   const props = createProps(island, phys.world, { x: 0, z: 4.5, heading: Math.atan2(first.x - 0, first.z - 4.5) });
   land.add(props.group);
   const model = createCraftModel();
@@ -199,7 +214,7 @@ export function buildWorld(opts: WorldOptions): WorldHandle {
   // ---- Input ----
   const keys = new Set<string>();
   const stick = { x: 0, y: 0 };
-  let driving = false, leaving = false, paused = false, movedOnce = false;
+  let driving = false, leaving = false, paused = false, movedOnce = false, hornCount = 0;
   const onKey = (e: KeyboardEvent, down: boolean) => {
     if (paused || (e.target as HTMLElement)?.closest?.('input, textarea')) return;
     const k = e.key.toLowerCase();
@@ -214,6 +229,7 @@ export function buildWorld(opts: WorldOptions): WorldHandle {
     if (down && (k === 'e' || k === 'enter') && near && !(e.target as HTMLElement)?.closest?.('button, a')) { e.preventDefault(); open(near); }
     if (down && k === 'r') { phys.reset(0, 4.5, craft.heading, 1.5); target = null; camYaw = craft.heading; }
     if (down && k === ' ' && !e.repeat) hop();
+    if (down && k === 'h' && !e.repeat) { sound.horn(); hornCount++; if (hornCount === 5) hud.toast('Beep beep. Nobody is out here but you'); }
     if (down && k === 'l') opts.onList();
   };
   window.addEventListener('keydown', (e) => onKey(e, true));
@@ -420,7 +436,17 @@ export function buildWorld(opts: WorldOptions): WorldHandle {
     if (input.throttle || input.steer) nudge();
     phys.step(input, dt);
     props.update();
-    if (phys.impact > 0.12) { bump = Math.max(bump, phys.impact); sound.thud(phys.impact); }
+    if (phys.impact > 0.12) {
+      bump = Math.max(bump, phys.impact); sound.thud(phys.impact);
+      // A ring of dust where it lands.
+      if (phys.grounded()) {
+        const gy = Math.max(island.heightAt(craft.x, craft.z), 0) + 0.1;
+        for (let i = 0; i < 10 + phys.impact * 26; i++) {
+          const a = Math.random() * Math.PI * 2, sp = 1.5 + Math.random() * 3 * (0.5 + phys.impact);
+          dust.emit(craft.x, gy, craft.z, Math.cos(a) * sp, 0.4 + Math.random() * 0.8, Math.sin(a) * sp, 0.3 + Math.random() * 0.3, 0.8 + Math.random() * 0.6);
+        }
+      }
+    }
     bump *= Math.exp(-6 * dt);
     land.scale.y = rise.v;
     const cp = phys.chassis.position, cq = phys.chassis.quaternion;
@@ -547,6 +573,37 @@ export function buildWorld(opts: WorldOptions): WorldHandle {
     if (filled) {
       const l = landmarks.find((m) => m.kind === 'project' && m.index === filled.spot.index);
       if (l) { sound.chime(2); open(l); }
+    }
+
+    // A lap of the island: go all the way round, out past the hills, against the clock.
+    if (driving && !leaving) {
+      const r = Math.hypot(craft.x, craft.z), ang = Math.atan2(craft.z, craft.x);
+      if (r > 22) {
+        if (lap.last === null) { lap.last = ang; lap.sum = 0; lap.t = 0; }
+        let d = ang - lap.last; d = Math.atan2(Math.sin(d), Math.cos(d));
+        lap.sum += d; lap.last = ang; lap.t += dt;
+        if (Math.abs(lap.sum) >= Math.PI * 2) {
+          const secs = lap.t, best = Number(localStorage.getItem('atlas:lap') || 0);
+          const record = !best || secs < best;
+          if (record) localStorage.setItem('atlas:lap', secs.toFixed(1));
+          hud.toast(record ? `Lap of the island in ${secs.toFixed(1)} s. Your best` : `Lap in ${secs.toFixed(1)} s. Best is ${best.toFixed(1)} s`, '#ffd9a0');
+          sound.chime(1.33);
+          lap.sum = 0; lap.t = 0;
+        }
+      } else if (r < 14) { lap.last = null; }
+    }
+    // The first commit, hidden out at sea.
+    if (secret.mesh.visible) {
+      secret.mesh.rotation.y += dt * 1.4;
+      secret.mesh.position.y = secret.y + Math.sin(t * 2) * 0.12 + secret.lift;
+      if (!secret.found && driving && Math.hypot(craft.x - secret.x, craft.z - secret.z) < 1.8) {
+        secret.found = true;
+        localStorage.setItem('atlas:found', '1');
+        hud.toast('You found the first commit, hidden out at sea', '#ffd27a');
+        sound.chime(2); sound.chime(1.5);
+        gsap.to(secret, { lift: 9, duration: 1.6, ease: 'power2.in' });
+        gsap.to(secret.mesh.scale, { x: 0.01, y: 0.01, z: 0.01, duration: 1.6, ease: 'power2.in', onComplete: () => { secret.mesh.visible = false; } });
+      }
     }
 
     // Day under the craft.

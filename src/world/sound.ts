@@ -18,6 +18,8 @@ export interface Sound {
   thud(strength: number): void;
   /** A short rush of air, for a hop. */
   whoosh(): void;
+  /** A friendly two-note horn. */
+  horn(): void;
   onChange(fn: (on: boolean) => void): void;
 }
 
@@ -135,6 +137,19 @@ export function createSound(): Sound {
       g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.5, now + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.4);
       src.connect(f).connect(g).connect(master);
       src.start(now); src.stop(now + 0.45);
+    },
+    horn() {
+      if (!ctx || !wanted) return;
+      const now = ctx.currentTime;
+      [[392, 0], [494, 0.16]].forEach(([f, d]) => {
+        const o = ctx!.createOscillator(), g = ctx!.createGain(), lp = ctx!.createBiquadFilter();
+        o.type = 'square'; o.frequency.value = f;
+        lp.type = 'lowpass'; lp.frequency.value = 1400;
+        g.gain.setValueAtTime(0.0001, now + d); g.gain.exponentialRampToValueAtTime(0.12, now + d + 0.02);
+        g.gain.setValueAtTime(0.12, now + d + 0.14); g.gain.exponentialRampToValueAtTime(0.0001, now + d + 0.22);
+        o.connect(lp).connect(g).connect(master);
+        o.start(now + d); o.stop(now + d + 0.25);
+      });
     },
     onChange(fn) { fns.push(fn); },
   };
