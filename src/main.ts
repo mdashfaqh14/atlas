@@ -3,189 +3,198 @@ import '@fontsource/instrument-serif/400-italic.css';
 import '@fontsource-variable/inter-tight';
 import '@fontsource-variable/jetbrains-mono';
 import './styles/base.css';
-import './styles/atlas.css';
-import './styles/world.css';
-import { initSmoothScroll, revealHeadings, ScrollTrigger, gsap, prefersReducedMotion } from './kit/motion';
+import './styles/editorial.css';
+import { initSmoothScroll, ScrollTrigger, gsap, prefersReducedMotion } from './kit/motion';
 import { runLoader } from './kit/loader';
-import { createCursor, type Cursor } from './kit/cursor';
-import { createStage, type Stage } from './kit/stage';
-import { maybeShowFps } from './kit/fps';
-import { loadActivity, projectFractions, formatDay } from './scenes/activity';
-import { renderMap } from './scenes/map';
+import { createCursor } from './kit/cursor';
+import { loadActivity, formatDay } from './scenes/activity';
 import { coverSvg } from './scenes/cover';
-import { initWorkPreview } from './scenes/preview';
-import { buildWorld, type WorldHandle } from './world';
-import { describeError, forceIsland, note, renderDebug, showIslandOff } from './kit/diag';
-import { SplitText } from 'gsap/SplitText';
+import { createCommitName } from './editorial/commits';
+import { startClock, fitText, splitChars, routeLinks, revealOnScroll, arriveFromVeil } from './editorial/common';
 import { person, projects, reportPlaceholders } from './content';
 import { fillShared } from './shared';
 
 const activity = loadActivity();
-const fractions = projectFractions(activity, projects.map((p) => p.date));
-/** The island needs motion; under reduced motion the plain page is the site, unless ?island asks for it. */
-const canWorld = !prefersReducedMotion() || forceIsland;
+const still = prefersReducedMotion();
+const touch = window.matchMedia('(hover: none), (pointer: coarse)').matches;
+const ACCENT = '#ff5a1f';
 
 function fillPage() {
   fillShared();
   document.querySelector('[data-name]')!.textContent = person.name;
-  document.querySelector('[data-statement]')!.textContent = person.statement;
-  document.querySelector('[data-first-repo]')!.textContent = person.firstRepo.name
-    ? `It starts with ${person.firstRepo.name}, ${person.firstRepo.date}.` : '';
-  document.querySelector('[data-total]')!.textContent =
-    `${activity.total.toLocaleString('en')} contributions from ${formatDay(activity.from)} to ${formatDay(activity.to)}.`;
+  // One word of the statement in italic serif.
+  document.querySelector('[data-statement]')!.innerHTML = person.statement.replace(/\bmove\b/, '<em>move</em>');
+  document.querySelector('[data-graph-caption]')!.textContent =
+    `Every square is one day of my code · ${activity.total.toLocaleString('en')} contributions · ${formatDay(activity.from)} to ${formatDay(activity.to)}`;
+  document.querySelector('[data-work-count]')!.textContent = `${projects.length} projects`;
 
   document.querySelector('[data-work]')!.innerHTML = projects.map((p, i) => `
-    <li class="work__item" style="--accent-p:${p.accent}">
-      <a href="./project.html?p=${p.slug}" class="work__link" data-cursor>
-        <span class="work__thumb" aria-hidden="true">${coverSvg(p, { index: i, label: false })}</span>
-        <span class="work__index">${String(i + 1).padStart(2, '0')}</span>
-        <span class="work__title">${p.title}</span>
-        <span class="work__summary">${p.summary}</span>
-        <span class="work__year">${p.year}</span>
+    <li class="index__item">
+      <a class="row" href="./project.html?p=${p.slug}" data-go="${p.title}" data-i="${i}" data-cursor>
+        <span class="row__n mono">${String(i + 1).padStart(2, '0')}</span>
+        <span class="row__title"><span class="row__word">${p.title}</span></span>
+        <span class="row__sum">${p.summary}</span>
+        <span class="row__year mono">${p.year}</span>
+        <span class="row__thumb" aria-hidden="true">${touch ? coverSvg(p, { index: i, label: false }) : ''}</span>
       </a>
     </li>`).join('');
+  document.querySelector('[data-float-stack]')!.innerHTML = projects.map((p, i) =>
+    `<figure class="float__item">${coverSvg(p, { index: i, label: false })}<figcaption class="mono">${p.role} · ${p.year}</figcaption></figure>`).join('');
 
-  const about = document.querySelector('[data-bio]')!;
-  about.innerHTML = person.bio.map((b) => `<p>${b}</p>`).join('');
-  document.querySelector('[data-tools]')!.innerHTML = person.tools.map((t) => `<li>${t}</li>`).join('');
+  document.querySelector('[data-bio]')!.innerHTML = person.bio.map((b) => `<p>${b}</p>`).join('');
+  document.querySelector('[data-tools]')!.textContent = person.tools.join(', ');
   const photo = document.querySelector<HTMLElement>('[data-photo]')!;
   photo.innerHTML = person.photo.src
     ? `<img src="${person.photo.src}" alt="${person.photo.alt}" width="600" height="750" loading="lazy">`
-    : `<span class="about__mark" aria-hidden="true"><span>${person.name.split(' ').map((w) => w[0]).join('')}</span><i>26.85° N · 80.95° E</i></span>`;
+    : `<span class="about__initials" aria-hidden="true">${person.name.split(' ').map((w) => w[0]).join('')}</span><span class="mono">26.85° N · 80.95° E</span>`;
 
-  if (activity.sample && import.meta.env.DEV) {
-    const badge = document.createElement('p');
-    badge.className = 'sample-badge';
-    badge.textContent = 'Sample data. Run npm run data to draw your real history.';
-    document.body.append(badge);
+  // The manifesto, word by word, from the first line of the bio's craft.
+  const manifesto = 'Type that reacts. Scenes you can fly through. Transitions that carry you from one idea to the next.';
+  document.querySelector('[data-manifesto]')!.innerHTML = manifesto.split(' ').map((w) =>
+    `<span class="w${/reacts|fly|carry/.test(w) ? ' w--em' : ''}">${w}</span>`).join(' ');
+
+  const words = ['Websites that move', 'Tools for people who build them', 'Made in Lucknow', 'Open to work in 2027'];
+  const run = words.map((w) => `<span>${w}</span><i aria-hidden="true">✳</i>`).join('');
+  document.querySelector('[data-marquee-track]')!.innerHTML = `<div class="marquee__run">${run}</div><div class="marquee__run">${run}</div>`;
+
+  const email = person.links.email.includes('@') ? person.links.email : '';
+  const hello = document.querySelector<HTMLElement>('[data-hello]')!;
+  if (email) hello.innerHTML = `<a href="mailto:${email}" data-cursor>Say hello</a>`;
+}
+
+/** The commit graph gathers into the name, then spreads back as the hero scrolls away. */
+async function startHero() {
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-cells]')!;
+  await document.fonts.load('800 100px "Inter Tight Variable"').catch(() => undefined);
+  const name = createCommitName(canvas, activity, 'ASHFAQ', {
+    empty: '#242322',
+    levels: ['#5a2a17', '#9a3b18', '#d8501c', ACCENT],
+  }, still);
+  const tip = document.querySelector<HTMLElement>('[data-tip]')!;
+  name.onHover((label, x, y) => {
+    tip.textContent = label ?? '';
+    tip.classList.toggle('is-on', !!label);
+    if (label) tip.style.transform = `translate(${x}px, ${y}px)`;
+  });
+  if (!still) {
+    ScrollTrigger.create({
+      trigger: '[data-hero]', start: 'top top', end: 'bottom bottom', scrub: true,
+      onUpdate: (st) => {
+        const p = st.progress;
+        name.setMorph(Math.min(1, p * 1.6));
+        document.documentElement.style.setProperty('--hero-p', p.toFixed(3));
+      },
+    });
   }
+  return name;
+}
+
+/** Each title in the work list: covers follow the pointer, the row fills orange. */
+function startWork() {
+  const float = document.querySelector<HTMLElement>('[data-float]')!;
+  const stack = document.querySelector<HTMLElement>('[data-float-stack]')!;
+  if (touch || still) return;
+  const fx = gsap.quickTo(float, 'x', { duration: 0.6, ease: 'power3.out' });
+  const fy = gsap.quickTo(float, 'y', { duration: 0.6, ease: 'power3.out' });
+  const rot = gsap.quickTo(float, 'rotation', { duration: 0.8, ease: 'power3.out' });
+  let lastX = 0, shown = false;
+  window.addEventListener('pointermove', (e) => {
+    fx(e.clientX); fy(e.clientY);
+    rot(Math.max(-12, Math.min(12, (e.clientX - lastX) * 0.6)));
+    lastX = e.clientX;
+  }, { passive: true });
+  document.querySelectorAll<HTMLAnchorElement>('.row').forEach((row) => {
+    const i = Number(row.dataset.i);
+    const chars = splitChars(row.querySelector('.row__word')!);
+    row.addEventListener('pointerenter', () => {
+      gsap.to(stack, { yPercent: -100 * i, duration: shown ? 0.7 : 0, ease: 'expo.out' });
+      if (!shown) gsap.fromTo(float, { scale: 0.6, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 0.5, ease: 'expo.out' });
+      shown = true;
+      gsap.to(chars, { '--w': 820, yPercent: -6, duration: 0.5, ease: 'expo.out', stagger: { each: 0.02, from: 'start' } });
+    });
+    row.addEventListener('pointerleave', () => {
+      gsap.to(chars, { '--w': 420, yPercent: 0, duration: 0.6, ease: 'expo.out', stagger: { each: 0.015, from: 'end' } });
+    });
+  });
+  document.querySelector('[data-work]')!.addEventListener('pointerleave', () => {
+    shown = false;
+    gsap.to(float, { scale: 0.6, autoAlpha: 0, duration: 0.35, ease: 'power2.in' });
+  });
+}
+
+/** The marquee runs on its own and speeds up, leans and turns round with the scroll. */
+function startMarquee() {
+  const track = document.querySelector<HTMLElement>('[data-marquee-track]')!;
+  if (still) return;
+  let x = 0, dir = -1, extra = 0;
+  ScrollTrigger.create({
+    trigger: '[data-marquee]', start: 'top bottom', end: 'bottom top',
+    onUpdate: (st) => { const v = st.getVelocity(); dir = v < 0 ? 1 : -1; extra = Math.min(14, Math.abs(v) / 180); },
+  });
+  gsap.ticker.add((_, delta) => {
+    const half = track.scrollWidth / 2;
+    x += dir * (1.2 + extra) * (delta / 16.7);
+    if (x < -half) x += half; if (x > 0) x -= half;
+    extra *= 0.92;
+    gsap.set(track, { x, skewX: -dir * extra * 0.8 });
+  });
+}
+
+/** The manifesto lights up word by word as it passes the middle of the screen. */
+function startManifesto() {
+  if (still) return;
+  gsap.fromTo('[data-manifesto] .w', { opacity: 0.12 }, {
+    opacity: 1, stagger: 0.1, ease: 'none',
+    scrollTrigger: { trigger: '[data-manifesto]', start: 'top 80%', end: 'bottom 45%', scrub: true },
+  });
+}
+
+/** "Say hello" spreads its letters toward the pointer. */
+function startHello() {
+  const el = document.querySelector<HTMLElement>('[data-hello]')!;
+  const target = el.querySelector<HTMLElement>('a') ?? el;
+  fitText(target, 420);
+  if (still) return;
+  const chars = splitChars(target);
+  gsap.from(chars, { yPercent: 100, duration: 1.1, ease: 'expo.out', stagger: 0.04, scrollTrigger: { trigger: el, start: 'top 85%', once: true } });
+  if (touch) return;
+  el.addEventListener('pointermove', (e) => {
+    const r = el.getBoundingClientRect();
+    chars.forEach((c) => {
+      const cr = c.getBoundingClientRect();
+      const d = Math.abs(e.clientX - (cr.left + cr.width / 2)) / r.width;
+      gsap.to(c, { '--w': 300 + 600 * Math.max(0, 1 - d * 3), color: d < 0.08 ? ACCENT : '', duration: 0.5, ease: 'expo.out', overwrite: 'auto' });
+    });
+  });
+  el.addEventListener('pointerleave', () => gsap.to(chars, { '--w': 800, color: '', duration: 0.8, ease: 'expo.out' }));
 }
 
 async function boot() {
   fillPage();
   reportPlaceholders();
-  renderMap(document.querySelector('[data-map]')!, activity, projects, fractions);
-  const root = document.documentElement;
-  root.classList.add('is-flat');
-  const lenis = initSmoothScroll();
-  const cursor = createCursor();
-
-  let world: WorldHandle | null = null;
-  if (canWorld) {
-    // A slow shader compile must not leave the visitor on the loader: give up after 15 s.
-    const timeout = new Promise<never>((_, reject) => setTimeout(() => reject(new Error('the 3D scene took too long to start')), 15000));
-    const ready = Promise.race([startWorld(cursor), timeout]).catch((err) => {
-      console.warn('The island could not start, showing the plain page instead.', err);
-      root.classList.remove('is-world');
-      root.classList.add('is-flat');
-      showIslandOff(err instanceof Error && err.message.startsWith('the 3D') ? err.message : describeError(err));
-      return null;
-    });
-    await runLoader(activity.total, ready);
-    world = await ready;
-  } else {
-    await runLoader(activity.total, Promise.resolve());
-    const q = new URLSearchParams(location.search); q.set('island', '');
-    showIslandOff('your device is set to reduce motion', { retry: `?${q.toString().replace(/=(&|$)/g, '$1')}` });
+  startClock();
+  initSmoothScroll();
+  createCursor();
+  routeLinks();
+  const fonts = document.fonts.ready;
+  const arriving = arriveFromVeil();
+  const hero = startHero();
+  await runLoader(activity.days.length, Promise.all([fonts, hero]), 700, 1600);
+  await arriving;
+  const name = await hero;
+  // The opening: the bar and lines come in while the squares gather into the name.
+  if (!still) {
+    gsap.timeline()
+      .from('.bar > *', { y: -30, autoAlpha: 0, duration: 1, ease: 'expo.out', stagger: 0.08 }, 0.2)
+      .from('.hero__top span', { y: 20, autoAlpha: 0, duration: 1, ease: 'expo.out', stagger: 0.06 }, 0.3)
+      .from('.hero__foot > *', { y: 30, autoAlpha: 0, duration: 1.2, ease: 'expo.out', stagger: 0.1 }, 1.4);
   }
-  renderDebug({ island: world ? `running (${root.dataset.backend})` : 'off' });
-
-  const back = document.querySelector<HTMLButtonElement>('[data-back-island]')!;
-  back.hidden = !world;
-
-  const enterList = (section?: string) => {
-    if (!world) return;
-    world.pause(); world.hud.hide();
-    root.classList.remove('is-world');
-    root.classList.add('is-flat');
-    lenis?.start();
-    ScrollTrigger.refresh();
-    const el = section ? document.querySelector<HTMLElement>(section) : null;
-    if (el) { lenis ? lenis.scrollTo(el, { immediate: true }) : el.scrollIntoView(); el.querySelector<HTMLElement>('h2')?.focus?.(); }
-    else window.scrollTo(0, 0);
-  };
-  const enterWorld = () => {
-    if (!world) return;
-    window.scrollTo(0, 0);
-    lenis?.scrollTo(0, { immediate: true });
-    lenis?.stop();
-    root.classList.add('is-world');
-    root.classList.remove('is-flat');
-    world.hud.show(); world.resume();
-  };
-  worldNav = { enterList, enterWorld };
-  back.addEventListener('click', enterWorld);
-  document.querySelector('.skip-link')?.addEventListener('click', (e) => {
-    if (!root.classList.contains('is-world')) return;
-    e.preventDefault(); enterList('#work');
-  });
-  if (world) { lenis?.stop(); }
-
-  playFlatOpening();
-  revealHeadings();
-  initWorkPreview(projects);
-  revealPanels();
-  maybeShowFps();
-  ScrollTrigger.refresh();
+  name.intro(2.4);
+  startWork();
+  startMarquee();
+  startManifesto();
+  startHello();
+  revealOnScroll();
 }
 
-let worldNav: { enterList(section?: string): void; enterWorld(): void } | null = null;
-
-/** The island: built on the WebGPU stage (WebGL 2 fallback), shown over the page until the visitor asks for the list. */
-async function startWorld(cursor: Cursor | null): Promise<WorldHandle> {
-  const root = document.documentElement;
-  root.classList.add('is-world');
-  root.classList.remove('is-flat');
-  const canvas = document.querySelector<HTMLCanvasElement>('[data-stage]')!;
-  const stage: Stage = await createStage(canvas);
-  const handle = buildWorld({
-    stage, activity, fractions, projects, cursor,
-    onList: (section) => worldNav?.enterList(section),
-    onFail: (err) => { note(`island stopped: ${describeError(err)}`); showIslandOff(`it stopped while running (${describeError(err)})`); },
-  });
-  root.dataset.backend = stage.backend;
-  note(`island started on ${stage.backend}`);
-  return handle;
-}
-
-/** Without 3D: contour rings drift behind the name and the map draws itself in. */
-function playFlatOpening() {
-  const host = document.querySelector<HTMLElement>('.opening')!;
-  const bg = document.createElement('div');
-  bg.className = 'opening__contours';
-  bg.setAttribute('aria-hidden', 'true');
-  bg.innerHTML = coverSvg({ ...projects[1], slug: 'atlas-opening', accent: '#f2b36b' }, { index: 0, label: false });
-  host.prepend(bg);
-  if (prefersReducedMotion()) return;
-  const name = document.querySelector<HTMLElement>('[data-name]')!;
-  delete name.dataset.split;
-  const split = SplitText.create(name, { type: 'chars', mask: 'chars' });
-  gsap.timeline({ delay: 0.4 })
-    .from(split.chars, { yPercent: 115, rotate: 6, duration: 1.4, ease: 'expo.out', stagger: 0.035 }, 0)
-    .from('.opening__statement, .opening__meta, .eyebrow', { autoAlpha: 0, y: 24, duration: 1.2, ease: 'expo.out', stagger: 0.1 }, 0.4)
-    .from('.opening__contours path', { autoAlpha: 0, scale: 0.85, transformOrigin: '55% 52%', duration: 2.4, ease: 'expo.out', stagger: 0.04 }, 0);
-  gsap.to('.opening__contours svg', { yPercent: 18, scale: 1.12, ease: 'none',
-    scrollTrigger: { trigger: host, start: 'top top', end: 'bottom top', scrub: true } });
-  gsap.from('.map__canvas svg', { clipPath: 'inset(0 100% 0 0)', duration: 2.4, ease: 'expo.inOut',
-    scrollTrigger: { trigger: '.map', start: 'top 80%', once: true } });
-  gsap.from('.map__peak', { autoAlpha: 0, duration: 1.2, ease: 'expo.out', stagger: 0.1, delay: 1,
-    scrollTrigger: { trigger: '.map', start: 'top 80%', once: true } });
-}
-
-/** Work rows, the photo and contact links ease in once as they scroll into view. */
-function revealPanels() {
-  if (prefersReducedMotion()) return;
-  gsap.utils.toArray<HTMLElement>('.work__item').forEach((el, i) => {
-    gsap.from(el, { autoAlpha: 0, y: 30, duration: 1, ease: 'expo.out', delay: (i % 4) * 0.06,
-      scrollTrigger: { trigger: el, start: 'top 90%', once: true } });
-  });
-  gsap.from('.about__photo', { clipPath: 'inset(100% 0 0 0)', duration: 1.6, ease: 'expo.inOut',
-    scrollTrigger: { trigger: '.about', start: 'top 70%', once: true } });
-  gsap.from('.contact__list li', { autoAlpha: 0, y: 40, duration: 1.1, ease: 'expo.out', stagger: 0.08,
-    scrollTrigger: { trigger: '.contact', start: 'top 80%', once: true } });
-}
-
-boot().catch((err) => {
-  console.error(err);
-  document.querySelector('[data-loader]')?.classList.add('is-done');
-});
+boot();

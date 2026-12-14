@@ -5,13 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Md Ashfaq · Atlas</title>
     <!-- Fill these in before launch: description, share image, canonical URL. -->
-    <meta name="description" content="" />
+    <meta name="description" content="Md Ashfaq builds websites that move, and the tools that help other people build them." />
     <meta property="og:title" content="Md Ashfaq · Atlas" />
-    <meta property="og:description" content="" />
+    <meta property="og:description" content="Websites that move, from Lucknow." />
     <meta property="og:image" content="" />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#0b0e1c" />
+    <meta name="theme-color" content="#0a0a0a" />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
   </head>
   <body>
@@ -19,55 +19,89 @@
 
     <div class="loader" data-loader aria-hidden="true">
       <span class="loader__count" data-loader-count>0</span>
-      <span class="loader__caption">contributions surveyed</span>
-      <span class="loader__bar"><i></i></span>
+      <span class="loader__caption">days of code</span>
     </div>
+    <div class="veil" data-veil aria-hidden="true"><span class="veil__title" data-veil-title></span></div>
 
-    <canvas class="stage" data-stage aria-hidden="true"></canvas>
     <header class="bar">
-      <a class="bar__brand" href="#main" data-cursor>Atlas<span>/ Md Ashfaq</span></a>
+      <a class="bar__brand" href="#main" data-cursor>Md Ashfaq</a>
       <nav class="bar__nav" aria-label="Sections">
         <a href="#work" data-cursor>Work</a><a href="#about" data-cursor>About</a><a href="#contact" data-cursor>Contact</a>
       </nav>
+      <span class="bar__clock mono" data-clock></span>
     </header>
 
-    <button class="back-island" type="button" data-back-island data-cursor hidden>Back to the island</button>
-
-    <main id="main" class="content">
-      <section class="opening" aria-labelledby="name">
-        <p class="eyebrow">A survey of work · Lucknow</p>
-        <h1 id="name" data-name data-split></h1>
-        <p class="opening__statement" data-statement></p>
-        <p class="opening__meta"><span data-first-repo></span> <span data-total></span></p>
-      </section>
-
-      <section class="flight" data-flight aria-label="The landscape">
-        <div class="map" data-map></div>
-      </section>
-
-      <section class="panel work" id="work" aria-labelledby="work-title">
-        <h2 id="work-title" data-split>Selected work</h2>
-        <ol class="work__list" data-work></ol>
-      </section>
-
-      <section class="panel about" id="about" aria-labelledby="about-title">
-        <div class="about__photo" data-photo></div>
-        <div class="about__text">
-          <h2 id="about-title" data-split>About</h2>
-          <div data-bio></div>
-          <h3 class="about__sub">Tools</h3>
-          <ul class="chips" data-tools></ul>
+    <main id="main">
+      <section class="hero" data-hero aria-labelledby="name">
+        <div class="hero__pin">
+          <p class="hero__top mono">
+            <span>Developer</span><span>Lucknow, India</span><span>26.85° N · 80.95° E</span><span>Available 2027</span>
+          </p>
+          <h1 id="name" class="sr-only" data-name></h1>
+          <canvas class="hero__cells" data-cells aria-hidden="true"></canvas>
+          <p class="hero__tip mono" data-tip aria-hidden="true"></p>
+          <div class="hero__foot">
+            <p class="hero__line" data-statement></p>
+            <p class="hero__graph mono" data-graph-caption></p>
+            <p class="hero__cue mono" aria-hidden="true">Scroll<i></i></p>
+          </div>
         </div>
       </section>
 
-      <footer class="panel contact" id="contact" aria-labelledby="contact-title">
-        <h2 id="contact-title" data-split>Say hello</h2>
-        <ul class="contact__list" data-contact></ul>
-        <p class="colophon"><span data-colophon></span> © <span data-year></span></p>
-      </footer>
+      <section class="marquee" aria-hidden="true" data-marquee>
+        <div class="marquee__track" data-marquee-track></div>
+      </section>
+
+      <section class="manifesto" aria-label="What I make">
+        <p class="manifesto__text" data-manifesto></p>
+      </section>
+
+      <section class="work" id="work" aria-labelledby="work-title">
+        <header class="section-head">
+          <span class="mono">(01)</span>
+          <h2 id="work-title" class="section-head__title" data-reveal>Selected work</h2>
+          <span class="mono" data-work-count></span>
+        </header>
+        <ol class="index" data-work></ol>
+        <div class="float" data-float aria-hidden="true"><div class="float__stack" data-float-stack></div></div>
+      </section>
+
+      <section class="about" id="about" aria-labelledby="about-title">
+        <header class="section-head">
+          <span class="mono">(02)</span>
+          <h2 id="about-title" class="section-head__title" data-reveal>About</h2>
+          <span class="mono">Lucknow</span>
+        </header>
+        <div class="about__grid">
+          <div class="about__mark" data-photo></div>
+          <div class="about__text">
+            <div class="about__bio" data-bio></div>
+            <dl class="facts">
+              <div><dt class="mono">Based in</dt><dd>Lucknow, India</dd></div>
+              <div><dt class="mono">Studying</dt><dd>Data analysis</dd></div>
+              <div><dt class="mono">Tools</dt><dd data-tools></dd></div>
+            </dl>
+          </div>
+        </div>
+      </section>
     </main>
 
-    <noscript><p class="noscript">This site needs JavaScript for its island. The work is listed on each project page.</p></noscript>
+    <footer class="contact" id="contact" aria-labelledby="contact-title">
+      <header class="section-head">
+        <span class="mono">(03)</span>
+        <span class="mono">Contact</span>
+        <span class="mono" data-clock-full></span>
+      </header>
+      <h2 id="contact-title" class="contact__big" data-hello>Say hello</h2>
+      <ul class="contact__list" data-contact></ul>
+      <div class="contact__base">
+        <p class="mono"><span data-colophon></span></p>
+        <p class="mono">© <span data-year></span> Md Ashfaq</p>
+        <a class="mono" href="#main" data-cursor>Back to top ↑</a>
+      </div>
+    </footer>
+
+    <noscript><p class="noscript">This site works best with JavaScript on.</p></noscript>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

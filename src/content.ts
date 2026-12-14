@@ -52,7 +52,7 @@ export const person = {
     github: 'https://github.com/mdashfaqh14',
     x: 'https://x.com/mdashfaqh07',
   },
-  colophon: 'Set in Instrument Serif, Inter Tight and JetBrains Mono. Built with Three.js, GSAP, Lenis and Vite. Landscape drawn from public GitHub contributions.',
+  colophon: 'Set in Inter Tight, Instrument Serif and JetBrains Mono. Built with GSAP, Lenis and Vite. The name is drawn from public GitHub contributions.',
 };
 
 export const projects: Project[] = [

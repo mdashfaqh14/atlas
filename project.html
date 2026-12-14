@@ -5,49 +5,61 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Project · Atlas</title>
     <meta name="description" content="" />
-    <meta name="theme-color" content="#0b0e1c" />
+    <meta name="theme-color" content="#0a0a0a" />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
   </head>
-  <body class="case">
+  <body>
     <a class="skip-link" href="#main">Skip to content</a>
-    <header class="case__bar">
-      <a href="./#work" class="case__back" data-cursor>← Back to the landscape</a>
+    <div class="veil" data-veil aria-hidden="true"><span class="veil__title" data-veil-title></span></div>
+
+    <header class="bar">
+      <a class="bar__brand" href="./" data-go="Md Ashfaq" data-cursor>Md Ashfaq</a>
+      <nav class="bar__nav" aria-label="Sections">
+        <a href="./#work" data-go="Work" data-cursor>Work</a><a href="./#about" data-go="About" data-cursor>About</a><a href="#contact" data-cursor>Contact</a>
+      </nav>
+      <span class="bar__clock mono" data-clock></span>
     </header>
 
-    <main id="main" class="case__main">
+    <main id="main" class="case">
       <section class="case__head">
-        <p class="eyebrow">Peak <span data-p-index></span></p>
-        <h1 class="case__title" data-p-title></h1>
-        <p class="case__summary" data-p-summary></p>
-        <dl class="case__facts">
-          <div><dt>Year</dt><dd data-p-year></dd></div>
-          <div><dt>Role</dt><dd data-p-role></dd></div>
-        </dl>
-        <a class="button" data-p-link rel="noopener" data-cursor>Visit the live site</a>
+        <p class="case__meta mono"><span>Case study <span data-p-index></span></span><span data-p-role></span><span data-p-year></span></p>
+        <div class="case__titlebox"><h1 class="case__title" data-p-title></h1></div>
+        <div class="case__lede">
+          <p class="case__summary" data-p-summary></p>
+          <div>
+            <dl class="case__facts">
+              <div><dt class="mono">Role</dt><dd data-p-role2></dd></div>
+              <div><dt class="mono">Year</dt><dd data-p-year2></dd></div>
+              <div><dt class="mono">Tools</dt><dd data-p-tools></dd></div>
+            </dl>
+            <a class="case__link" data-p-link rel="noopener" data-cursor>Visit the live site</a>
+          </div>
+        </div>
       </section>
 
-      <div class="case__media" data-p-media></div>
+      <div class="case__hero" data-p-hero></div>
 
       <section class="case__body">
-        <h2 data-split>The problem</h2>
-        <p data-p-problem></p>
-        <h2 data-split>What I built</h2>
-        <p data-p-built></p>
-        <h2 data-split>Tools</h2>
-        <ul class="chips" data-p-tools></ul>
-        <h2 data-split>What I learned</h2>
-        <p data-p-learned></p>
+        <div class="case__block"><h2>(A) The problem</h2><p data-p-problem></p></div>
+        <div class="case__block"><h2>(B) What I built</h2><p data-p-built></p></div>
+        <div class="case__block"><h2>(C) What I learned</h2><p data-p-learned></p></div>
       </section>
 
+      <div class="case__gallery" data-p-gallery></div>
+
       <a class="case__next" data-p-next data-cursor>
-        <span class="eyebrow">Next peak</span>
+        <span class="mono">Next project</span>
         <span class="case__next-title" data-p-next-title></span>
       </a>
     </main>
 
-    <footer class="panel contact">
+    <footer class="contact" id="contact">
       <ul class="contact__list" data-contact></ul>
-      <p class="colophon"><span data-colophon></span> © <span data-year></span></p>
+      <div class="contact__base">
+        <p class="mono"><span data-colophon></span></p>
+        <p class="mono">© <span data-year></span> Md Ashfaq</p>
+        <a class="mono" href="#main" data-cursor>Back to top ↑</a>
+      </div>
     </footer>
     <script type="module" src="/src/project.ts"></script>
   </body>
