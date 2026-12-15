@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Rebuild once a day (6 AM in Lucknow) so the squares in the name follow your GitHub.
+  schedule:
+    - cron: '30 0 * * *'
 
 permissions:
   contents: read
@@ -23,6 +26,13 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      # Refresh the last year of public contributions. If GitHub says no,
+      # the copy saved in data/contributions.json is used instead.
+      - run: npm run data
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_LOGIN: mdashfaqh14
       - run: npm run build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
