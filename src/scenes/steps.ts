@@ -24,23 +24,23 @@ const tile = (w: number, h: number) =>
 
 // Where the chips land in the "save" pile, so "sort" can start from the same place.
 const PILE = [
-  { x: 70, y: 214, r: -7 }, { x: 190, y: 222, r: 5 }, { x: 120, y: 182, r: 3 },
-  { x: 214, y: 176, r: -4 }, { x: 96, y: 146, r: 9 }, { x: 180, y: 136, r: -2 },
+  { x: 70, y: 180, r: -7 }, { x: 190, y: 188, r: 5 }, { x: 120, y: 148, r: 3 },
+  { x: 214, y: 142, r: -4 }, { x: 96, y: 112, r: 9 }, { x: 180, y: 102, r: -2 },
 ];
 
 function svgFor(mark: StepMark): string {
   const g: string[] = [];
   if (mark === 'save') {
-    g.push(`<line x1="40" y1="266" x2="360" y2="266" class="s-line s-quiet"/>`);
+    g.push(`<line x1="40" y1="234" x2="360" y2="234" class="s-line s-quiet"/>`);
     PILE.forEach((p) => g.push(`<g class="s-chip" data-x="${p.x}" data-y="${p.y}" data-r="${p.r}">${chip(130, 36)}</g>`));
   } else if (mark === 'sort') {
     [40, 150, 260].forEach((x, c) => {
-      g.push(`<g class="s-col"><circle cx="${x + 8}" cy="46" r="6" class="${c === 0 ? 's-solid' : c === 1 ? 's-solid s-soft' : 's-fill'}"/><line x1="${x + 22}" y1="46" x2="${x + 80}" y2="46" class="s-line"/><line x1="${x}" y1="62" x2="${x + 100}" y2="62" class="s-line s-quiet"/></g>`);
+      g.push(`<g class="s-col"><circle cx="${x + 8}" cy="92" r="6" class="${c === 0 ? 's-solid' : c === 1 ? 's-solid s-soft' : 's-fill'}"/><line x1="${x + 22}" y1="92" x2="${x + 80}" y2="92" class="s-line"/><line x1="${x}" y1="108" x2="${x + 100}" y2="108" class="s-line s-quiet"/></g>`);
     });
     PILE.forEach((p, i) => {
       const col = i % 3;
       const row = Math.floor(i / 3);
-      g.push(`<g class="s-chip" data-x="${40 + col * 110}" data-y="${80 + row * 40}" data-px="${p.x * 0.8 + 40}" data-py="${p.y * 0.55 + 110}" data-r="${p.r}">${chip(100, 30)}</g>`);
+      g.push(`<g class="s-chip" data-x="${40 + col * 110}" data-y="${126 + row * 44}" data-px="${p.x * 0.8 + 40}" data-py="${p.y * 0.5 + 130}" data-r="${p.r}">${chip(100, 30)}</g>`);
     });
   } else if (mark === 'return') {
     [0, 1, 2, 3].forEach((i) => g.push(`<g class="s-ghost" transform="translate(${40 + i * 84} 232)">${chip(72, 22)}</g>`));
