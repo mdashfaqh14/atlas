@@ -6,10 +6,11 @@ import './styles/base.css';
 import './styles/editorial.css';
 import { initSmoothScroll, gsap, prefersReducedMotion, revealHeadings } from './kit/motion';
 import { createCursor } from './kit/cursor';
-import { projects, reportPlaceholders } from './content';
+import { person, projects, reportPlaceholders } from './content';
+import { siteMenu } from './editorial/menu';
 import { fillShared } from './shared';
 import { coverSvg } from './scenes/cover';
-import { startClock, fitText, splitChars, routeLinks, arriveFromVeil, rollLinks, magnetic, arriveFromExpand, scrollProgress, expandTo, sayHello, autoHideBar } from './editorial/common';
+import { goTo, startClock, fitText, splitChars, routeLinks, arriveFromVeil, rollLinks, magnetic, arriveFromExpand, scrollProgress, expandTo, sayHello, autoHideBar } from './editorial/common';
 
 const slug = new URLSearchParams(location.search).get('p');
 const index = projects.findIndex((p) => p.slug === slug);
@@ -68,8 +69,9 @@ nextLink.addEventListener('click', (e) => {
 fillShared();
 reportPlaceholders();
 startClock();
-initSmoothScroll();
+const lenis = initSmoothScroll();
 createCursor();
+siteMenu({ projects, links: person.links, goTo, lock: lenis });
 rollLinks('.bar__nav a, .contact__list a, .contact__base a');
 magnetic('.contact__list a, .contact__base a, .case__link');
 routeLinks();

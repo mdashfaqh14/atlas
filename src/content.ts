@@ -41,7 +41,7 @@ export const person = {
   /** Your first public repository. Leave the name empty to hide that line. */
   firstRepo: { name: '', date: '' },
   bio: [
-    'I am a developer in Lucknow who builds interactive websites: type that reacts, scenes you can fly through, and transitions that carry you from one idea to the next. Most of what I make starts as a sketch and ends as an open repository.',
+    'I am a developer in Lucknow who builds interactive websites: type that reacts, pictures that bend under your hand, and transitions that carry you from one idea to the next. Most of what I make starts as a sketch and ends as an open repository.',
     'I am also studying to become a data analyst, which is why this site is drawn from data. Every square in my name at the top is one day of my own code. Next I want to work with teams who care about how things feel as much as how they work.',
   ],
   photo: { src: '', alt: 'Portrait of Md Ashfaq' },

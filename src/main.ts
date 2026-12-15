@@ -10,9 +10,10 @@ import { createCursor } from './kit/cursor';
 import { loadActivity, formatDay } from './scenes/activity';
 import { coverSvg } from './scenes/cover';
 import { createCommitName } from './editorial/commits';
-import { startClock, splitChars, routeLinks, revealOnScroll, arriveFromVeil, rollLinks, magnetic, expandTo, scrollProgress, sayHello, autoHideBar } from './editorial/common';
+import { goTo, startClock, splitChars, routeLinks, revealOnScroll, arriveFromVeil, rollLinks, magnetic, expandTo, scrollProgress, sayHello, autoHideBar } from './editorial/common';
 import { person, projects, reportPlaceholders } from './content';
 import { fillShared } from './shared';
+import { siteMenu } from './editorial/menu';
 
 const activity = loadActivity();
 const still = prefersReducedMotion();
@@ -49,9 +50,9 @@ function fillPage() {
     : `<span class="about__initials" aria-hidden="true">${person.name.split(' ').map((w) => w[0]).join('')}</span><span class="mono">26.85° N · 80.95° E</span>`;
 
   // The manifesto, word by word, from the first line of the bio's craft.
-  const manifesto = 'Type that reacts. Scenes you can fly through. Transitions that carry you from one idea to the next.';
+  const manifesto = 'Type that reacts. Pictures that bend under your hand. Transitions that carry you from one idea to the next.';
   document.querySelector('[data-manifesto]')!.innerHTML = manifesto.split(' ').map((w) =>
-    `<span class="w${/reacts|fly|carry/.test(w) ? ' w--em' : ''}">${w}</span>`).join(' ');
+    `<span class="w${/reacts|bend|carry/.test(w) ? ' w--em' : ''}">${w}</span>`).join(' ');
 
   const words = ['Websites that move', 'Tools for people who build them', 'Made in Lucknow', 'Open to work in 2027'];
   const run = words.map((w) => `<span>${w}</span><i aria-hidden="true">✳</i>`).join('');
@@ -108,7 +109,8 @@ function fitRows() {
 function startWork() {
   const float = document.querySelector<HTMLElement>('[data-float]')!;
   const stack = document.querySelector<HTMLElement>('[data-float-stack]')!;
-  if (touch || still) return;
+  if (still) return;
+  if (touch) { startWorkTouch(); return; }
   const fx = gsap.quickTo(float, 'x', { duration: 0.6, ease: 'power3.out' });
   const fy = gsap.quickTo(float, 'y', { duration: 0.6, ease: 'power3.out' });
   const rot = gsap.quickTo(float, 'rotation', { duration: 0.8, ease: 'power3.out' });
@@ -143,6 +145,65 @@ function startWork() {
     shown = false;
     gsap.to(float, { scale: 0.6, autoAlpha: 0, duration: 0.35, ease: 'power2.in' });
   });
+}
+
+/**
+ * Phones: the cover in the middle of the screen comes alive. Its title goes
+ * heavy, the picture bends with the speed of the scroll and with sideways
+ * swipes, the last cover melts into the new one, and a tap sends a ripple out.
+ * One WebGL canvas moves from cover to cover, fetched once the page is idle.
+ */
+function startWorkTouch() {
+  const rows = [...document.querySelectorAll<HTMLAnchorElement>('.row')];
+  const thumbs = rows.map((r) => r.querySelector<HTMLElement>('.row__thumb')!);
+  if (!thumbs.length || thumbs.some((t) => !t)) return;
+  const words = rows.map((r) => splitChars(r.querySelector('.row__word')!));
+  let gl: import('./editorial/coverfx').CoverFx | null = null;
+  let active = -1;
+  const focus = (i: number) => {
+    if (i === active) return;
+    if (active >= 0) {
+      rows[active].classList.remove('is-live');
+      gsap.to(words[active], { '--w': 420, yPercent: 0, duration: 0.6, ease: 'expo.out', stagger: { each: 0.015, from: 'end' } });
+    }
+    active = i;
+    rows[i].classList.add('is-live');
+    gsap.to(words[i], { '--w': 820, yPercent: -6, duration: 0.5, ease: 'expo.out', stagger: { each: 0.02, from: 'start' } });
+    if (gl) { gl.moveTo(thumbs[i]); gl.show(i); }
+  };
+  // A thin line across the middle of the screen picks the live row.
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) focus(rows.indexOf(e.target as HTMLAnchorElement));
+  }, { rootMargin: '-48% 0px -48% 0px' });
+  rows.forEach((r) => io.observe(r));
+
+  const load = () => import('./editorial/coverfx').then(({ createCoverFx }) =>
+    createCoverFx(thumbs[Math.max(0, active)], projects.map((p, i) => coverSvg(p, { index: i, label: false })), gsap))
+    .then((fxLayer) => {
+      gl = fxLayer;
+      if (gl && active >= 0) { gl.moveTo(thumbs[active]); gl.show(active); }
+    })
+    .catch(() => undefined);
+  const idle = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
+  const later = () => (idle ? idle(() => load(), { timeout: 1500 }) : setTimeout(load, 800));
+  if (document.readyState === 'complete') later(); else window.addEventListener('load', later, { once: true });
+
+  let lastY = window.scrollY;
+  window.addEventListener('scroll', () => {
+    const dy = window.scrollY - lastY;
+    lastY = window.scrollY;
+    if (Math.abs(dy) < 200) gl?.push(0, -dy * 0.9);
+  }, { passive: true });
+  let tx = 0;
+  window.addEventListener('touchstart', (e) => { tx = e.touches[0].clientX; }, { passive: true });
+  window.addEventListener('touchmove', (e) => {
+    const x = e.touches[0].clientX;
+    gl?.push((x - tx) * 1.4, 0);
+    tx = x;
+  }, { passive: true });
+  thumbs.forEach((t) => t.addEventListener('pointerdown', (e) => {
+    if (gl && t.classList.contains('has-gl')) gl.press(e.clientX, e.clientY);
+  }));
 }
 
 /** Opening a project: its cover grows out of the list to fill the screen. */
@@ -217,8 +278,17 @@ async function boot() {
   fillPage();
   reportPlaceholders();
   startClock();
-  initSmoothScroll();
+  const lenis = initSmoothScroll();
   createCursor();
+  siteMenu({
+    projects, links: person.links, goTo, lock: lenis,
+    openProject: (i) => document.querySelector<HTMLElement>(`.row[data-i="${i}"]`)?.click(),
+    scrollTo: (id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (lenis) lenis.scrollTo(el, { duration: 1.6 }); else el.scrollIntoView();
+    },
+  });
   rollLinks('.bar__nav a, .contact__list a, .contact__base a');
   magnetic('.contact__list a, .contact__base a');
   routeLinks();

@@ -57,6 +57,7 @@ body::after {
 .bar__nav a::after { content: ''; position: absolute; left: 0; right: 0; bottom: -4px; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: right; transition: transform 0.5s var(--ease-expo); }
 .bar__nav a:hover::after { transform: scaleX(1); transform-origin: left; }
 .bar__clock { justify-self: end; color: #fff; }
+.bar__end { justify-self: end; display: flex; align-items: center; }
 
 /* Hero: tall, with a pinned inside, so the squares can spread back out as you scroll. */
 .hero { position: relative; height: 230svh; }
@@ -328,3 +329,27 @@ html.is-arriving::after { content: ""; position: fixed; inset: 0; z-index: 85; b
   font: 600 0.85rem / 1 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase;
 }
 .lost__home::after { content: '→'; }
+
+/* Phones: the live cover in the middle of the screen is drawn in WebGL. */
+.row__thumb { position: relative; }
+.row__thumb.has-gl svg { visibility: hidden; }
+.row.is-live .row__n, .row.is-live .row__year { color: var(--accent); transition: color 0.4s; }
+
+/* Keyboard menu (⌘K or /). */
+.cmd { position: fixed; inset: 0; z-index: 90; display: grid; place-items: start center; padding-top: 14vh; }
+.cmd[hidden] { display: none; }
+.cmd__scrim { position: absolute; inset: 0; background: rgb(0 0 0 / 0.72); backdrop-filter: blur(6px); }
+.cmd__panel { position: relative; width: min(36rem, calc(100vw - 2rem)); background: #0f0f0f; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; box-shadow: 0 40px 120px -30px rgb(0 0 0 / 0.9); }
+.cmd__field { display: flex; align-items: center; gap: 0.8rem; padding: 1rem 1.2rem; border-bottom: 1px solid var(--line); color: var(--accent); }
+.cmd__input { flex: 1; background: none; border: 0; outline: none; color: #fff; font: 400 1.05rem / 1.2 var(--font-display); }
+.cmd__input::placeholder { color: rgb(255 255 255 / 0.4); }
+.cmd__list { list-style: none; margin: 0; padding: 0.4rem; max-height: min(22rem, 50vh); overflow: auto; }
+.cmd__group { padding: 0.8rem 0.8rem 0.4rem; font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; color: rgb(255 255 255 / 0.45); }
+.cmd__item { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.7rem 0.8rem; border-radius: 6px; cursor: pointer; font: 500 1rem / 1.2 var(--font-display); color: rgb(255 255 255 / 0.8); }
+.cmd__item.is-on { background: var(--accent); color: var(--bg); }
+.cmd__hint { font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.6; white-space: nowrap; }
+.cmd__empty { padding: 1.2rem 0.8rem; font-size: 0.75rem; color: rgb(255 255 255 / 0.45); }
+.cmd__foot { display: flex; gap: 1.4rem; padding: 0.7rem 1.2rem; border-top: 1px solid var(--line); font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: rgb(255 255 255 / 0.4); }
+.bar__cmd { display: inline-flex; align-items: center; gap: 0.35rem; margin-right: 1.2rem; padding: 0.35rem 0.55rem; border: 1px solid var(--line); border-radius: 5px; font: 500 0.7rem / 1 var(--font-mono); letter-spacing: 0.08em; color: rgb(255 255 255 / 0.7); background: none; cursor: pointer; transition: color 0.3s, border-color 0.3s; }
+.bar__cmd:hover, .bar__cmd:focus-visible { color: var(--accent); border-color: var(--accent); }
+@media (hover: none), (pointer: coarse) { .bar__cmd { display: none; } }
