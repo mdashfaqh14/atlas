@@ -143,7 +143,7 @@ body::after {
 }
 .float__stack { height: 100%; }
 .float__item { margin: 0; height: 100%; position: relative; background: #111; }
-.float__item svg { width: 100%; height: 100%; object-fit: cover; }
+.float__item svg, .float__item img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
 .float__item figcaption { position: absolute; left: 0.8rem; bottom: 0.7rem; color: #fff; mix-blend-mode: difference; }
 
 /* About. */
@@ -208,7 +208,7 @@ body::after {
   .hero__cue i { display: none; }
   .row { grid-template-columns: auto 1fr; grid-template-areas: "n y" "t t" "s s" "th th"; gap: 0.6rem 1rem; padding-block: 1.6rem; }
   .row__thumb { display: block; grid-area: th; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 4px; margin-top: 0.4rem; }
-  .row__thumb svg { width: 100%; height: 100%; }
+  .row__thumb svg, .row__thumb img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
   .about__grid { grid-template-columns: 1fr; }
   .about__mark { max-width: 22rem; }
   .facts > div { grid-template-columns: 7rem 1fr; }
@@ -217,7 +217,7 @@ body::after {
 @media (hover: none) and (min-width: 761px) {
   .row { grid-template-areas: "n t y" ". s s" ". th th"; }
   .row__thumb { display: block; grid-area: th; aspect-ratio: 16 / 7; overflow: hidden; border-radius: 4px; }
-  .row__thumb svg { width: 100%; height: 100%; }
+  .row__thumb svg, .row__thumb img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
 }
 
 /* ---------- Project pages ---------- */
@@ -262,10 +262,10 @@ body::after {
 .case__next-titlebox { display: block; overflow: hidden; margin: clamp(1rem, 3vw, 2rem) 0 clamp(1.5rem, 4vw, 3rem); }
 .case__next-title { display: block; font: 800 clamp(3rem, 1rem + 10vw, 12rem) / 0.86 var(--font-display); letter-spacing: -0.055em; text-transform: uppercase; transition: color 0.5s var(--ease-expo); }
 .case__next-cover { margin: 0; aspect-ratio: 21 / 9; overflow: hidden; border-radius: 6px; background: #111; }
-.case__next-cover svg { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 1.2s var(--ease-expo); }
+.case__next-cover svg, .case__next-cover img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 1.2s var(--ease-expo); }
 @media (hover: hover) and (pointer: fine) {
   .case__next-link:hover .case__next-title { color: var(--accent); }
-  .case__next-link:hover .case__next-cover svg { transform: scale(1.05); }
+  .case__next-link:hover .case__next-cover svg, .case__next-link:hover .case__next-cover img { transform: scale(1.05); }
 }
 .case ~ .contact { margin-top: 0; padding-top: clamp(3rem, 8vh, 5rem); }
 @media (max-width: 760px) {
@@ -310,7 +310,7 @@ html.is-arriving::after { content: ""; position: fixed; inset: 0; z-index: 85; b
 .float__gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .float.has-gl .float__stack { position: relative; }
 .float.has-gl .float__item { background: transparent; }
-.float.has-gl .float__item svg { visibility: hidden; }
+.float.has-gl .float__item svg, .float.has-gl .float__item img { visibility: hidden; }
 
 /* Keyboard focus on the work list where there is no hover fill: an orange frame inside the row. */
 @media not ((hover: hover) and (pointer: fine)) {
@@ -332,7 +332,7 @@ html.is-arriving::after { content: ""; position: fixed; inset: 0; z-index: 85; b
 
 /* Phones: the live cover in the middle of the screen is drawn in WebGL. */
 .row__thumb { position: relative; }
-.row__thumb.has-gl svg { visibility: hidden; }
+.row__thumb.has-gl svg, .row__thumb.has-gl img { visibility: hidden; }
 .row.is-live .row__n, .row.is-live .row__year { color: var(--accent); transition: color 0.4s; }
 
 /* Keyboard menu (⌘K or /). */

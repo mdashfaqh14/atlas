@@ -73,3 +73,21 @@ export function coverSvg(p: Project, { index, variant = 0, label = true }: Cover
     ${text}
   </svg>`;
 }
+
+/** The project's first screenshot, when it has one that is a picture. */
+export function coverImage(p: Project): string | null {
+  if (p.cover) return p.cover;
+  const m = p.media[0];
+  return m && !m.src.endsWith('.mp4') ? m.src : null;
+}
+
+/** A real screenshot where the project has one, otherwise the drawn contour cover. */
+export function coverHtml(p: Project, opts: CoverOptions): string {
+  const src = coverImage(p);
+  return src ? `<img src="${src}" alt="" decoding="async" draggable="false">` : coverSvg(p, opts);
+}
+
+/** What the WebGL hover effect draws: a picture's address, or the drawn cover as SVG. */
+export function coverSource(p: Project, index: number): string {
+  return coverImage(p) ?? coverSvg(p, { index, label: false });
+}

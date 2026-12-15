@@ -8,7 +8,7 @@ import { initSmoothScroll, ScrollTrigger, gsap, prefersReducedMotion } from './k
 import { runLoader } from './kit/loader';
 import { createCursor } from './kit/cursor';
 import { loadActivity, formatDay } from './scenes/activity';
-import { coverSvg } from './scenes/cover';
+import { coverHtml, coverSource } from './scenes/cover';
 import { createCommitName } from './editorial/commits';
 import { goTo, startClock, splitChars, routeLinks, revealOnScroll, arriveFromVeil, rollLinks, magnetic, expandTo, scrollProgress, sayHello, autoHideBar } from './editorial/common';
 import { person, projects, reportPlaceholders } from './content';
@@ -36,11 +36,11 @@ function fillPage() {
         <span class="row__title"><span class="row__word">${p.title}</span></span>
         <span class="row__sum">${p.summary}</span>
         <span class="row__year mono">${p.year}</span>
-        <span class="row__thumb" aria-hidden="true">${coverSvg(p, { index: i, label: false })}</span>
+        <span class="row__thumb" aria-hidden="true">${coverHtml(p, { index: i, label: false })}</span>
       </a>
     </li>`).join('');
   document.querySelector('[data-float-stack]')!.innerHTML = projects.map((p, i) =>
-    `<figure class="float__item">${coverSvg(p, { index: i, label: false })}<figcaption class="mono">${p.role} · ${p.year}</figcaption></figure>`).join('');
+    `<figure class="float__item">${coverHtml(p, { index: i, label: false })}<figcaption class="mono">${p.role} · ${p.year}</figcaption></figure>`).join('');
 
   document.querySelector('[data-bio]')!.innerHTML = person.bio.map((b) => `<p>${b}</p>`).join('');
   document.querySelector('[data-tools]')!.textContent = person.tools.join(', ');
@@ -118,7 +118,7 @@ function startWork() {
   let gl: import('./editorial/coverfx').CoverFx | null = null;
   // The WebGL cover is fetched only here, for mouse users, after the page is up.
   import('./editorial/coverfx').then(({ createCoverFx }) =>
-    createCoverFx(float, projects.map((p, i) => coverSvg(p, { index: i, label: false })), gsap))
+    createCoverFx(float, projects.map((p, i) => coverSource(p, i)), gsap))
     .then((fxLayer) => { gl = fxLayer; })
     .catch(() => undefined);
   window.addEventListener('pointermove', (e) => {
@@ -178,7 +178,7 @@ function startWorkTouch() {
   rows.forEach((r) => io.observe(r));
 
   const load = () => import('./editorial/coverfx').then(({ createCoverFx }) =>
-    createCoverFx(thumbs[Math.max(0, active)], projects.map((p, i) => coverSvg(p, { index: i, label: false })), gsap))
+    createCoverFx(thumbs[Math.max(0, active)], projects.map((p, i) => coverSource(p, i)), gsap))
     .then((fxLayer) => {
       gl = fxLayer;
       if (gl && active >= 0) { gl.moveTo(thumbs[active]); gl.show(active); }
@@ -220,7 +220,8 @@ function openRows() {
       const thumb = row.querySelector<HTMLElement>('.row__thumb');
       const from = floatShown ? float : thumb && thumb.offsetWidth > 0 ? thumb : null;
       if (floatShown) gsap.to(float, { autoAlpha: 0, duration: 0.2, delay: 0.1 });
-      expandTo(row.href, p.title, from, coverSvg(p, { index: i, variant: 0, label: false }));
+      if (p.media[0] && !p.media[0].src.endsWith('.mp4')) new Image().src = p.media[0].src;
+      expandTo(row.href, p.title, from, coverHtml(p, { index: i, variant: 0, label: false }));
     });
   });
 }

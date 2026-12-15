@@ -26,6 +26,8 @@ export interface Project {
   accent: string;
   /** Screenshot or video files in public/work/<slug>/. Empty shows the generated cover instead. */
   media: { src: string; alt: string }[];
+  /** A smaller picture for the work list and the hover preview. Empty uses the first picture in media. */
+  cover?: string;
   /** Day the project shipped (YYYY-MM-DD). Its peak rises at that point in the flight. Empty spreads peaks evenly. */
   date: string;
 }
@@ -66,10 +68,16 @@ export const projects: Project[] = [
     built: 'A from-scratch site with a wave-text hero, sections that hand over to each other instead of stacking, and a glowing dome footer. The team page pairs a masked portrait of me with a portrait of Claude drawn entirely from the word "claude". I planned it step by step and signed off each stage before the next.',
     learned: 'Knowing when to stop. After many hero prototypes I kept the first wave-text version, because it was already the strongest.',
     tools: ['TypeScript', 'GSAP', 'Three.js'],
-    link: 'https://github.com/mdashfaqh14/trivionix',
-    linkLabel: 'See the code',
+    link: 'https://mdashfaqh14.github.io/trivionix/',
+    linkLabel: 'Visit the live site',
     accent: '#e5493f',
-    media: [],
+    cover: 'work/trivionix/cover.jpg',
+    media: [
+      { src: 'work/trivionix/hero.jpg', alt: 'The TRIVIONIX home page, with both of our cursors on the wordmark' },
+      { src: 'work/trivionix/layers.jpg', alt: 'Seven words, seven layers: the services as a stack' },
+      { src: 'work/trivionix/team.jpg', alt: 'Two of us, one studio: the team section' },
+      { src: 'work/trivionix/polish.jpg', alt: 'The invisible polish, as a timeline' },
+    ],
     date: '',
   },
   {
@@ -82,10 +90,16 @@ export const projects: Project[] = [
     built: 'A Claude Code skill that interviews you about the site, picks a direction, and builds it with real motion, transitions and 3D. Two demo sites, Tidewright and KALK Studio, were made with it and published as their own repositories.',
     learned: 'Good results come from good constraints. The questions the skill asks matter more than the code it writes.',
     tools: ['Claude Code', 'Three.js', 'GSAP'],
-    link: 'https://github.com/mdashfaqh14/site-director',
-    linkLabel: 'See the repository',
+    link: 'https://mdashfaqh14.github.io/site-director/',
+    linkLabel: 'Visit the live site',
     accent: '#f2b36b',
-    media: [],
+    cover: 'work/site-director/cover.jpg',
+    media: [
+      { src: 'work/site-director/hero.jpg', alt: 'The Site Director home page' },
+      { src: 'work/site-director/tidewright.jpg', alt: 'Tidewright, a demo made with the skill' },
+      { src: 'work/site-director/kalk.jpg', alt: 'KALK Studio, a second demo made with the skill' },
+      { src: 'work/site-director/demos.jpg', alt: 'Same skill, five different worlds' },
+    ],
     date: '',
   },
   {

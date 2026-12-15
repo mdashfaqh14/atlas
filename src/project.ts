@@ -9,7 +9,7 @@ import { createCursor } from './kit/cursor';
 import { person, projects, reportPlaceholders } from './content';
 import { siteMenu } from './editorial/menu';
 import { fillShared } from './shared';
-import { coverSvg } from './scenes/cover';
+import { coverHtml, coverSvg } from './scenes/cover';
 import { goTo, startClock, fitText, splitChars, routeLinks, arriveFromVeil, rollLinks, magnetic, arriveFromExpand, scrollProgress, expandTo, sayHello, autoHideBar } from './editorial/common';
 
 const slug = new URLSearchParams(location.search).get('p');
@@ -36,15 +36,15 @@ set('[data-p-tools]', p.tools.join(', '));
 const live = document.querySelector<HTMLAnchorElement>('[data-p-link]')!;
 if (p.link) { live.href = p.link; if (p.linkLabel) live.textContent = p.linkLabel; } else live.hidden = true;
 
-const media = (m: { src: string; alt: string }) => m.src.endsWith('.mp4')
+const media = (m: { src: string; alt: string }, eager = false) => m.src.endsWith('.mp4')
   ? `<video src="${m.src}" muted loop playsinline autoplay aria-label="${m.alt}"></video>`
-  : `<img src="${m.src}" alt="${m.alt}" loading="lazy">`;
+  : `<img src="${m.src}" alt="${m.alt}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" width="1380" height="864">`;
 const hero = document.querySelector('[data-p-hero]')!;
 const gallery = document.querySelector('[data-p-gallery]')!;
 const fig = (inner: string, n: number, caption: string) =>
   `<figure>${inner}<figcaption class="mono"><span>Fig. ${String(n).padStart(2, '0')}</span><span>${caption}</span></figcaption></figure>`;
 if (p.media.length) {
-  hero.innerHTML = `<figure>${media(p.media[0])}</figure>`;
+  hero.innerHTML = `<figure>${media(p.media[0], true)}</figure>`;
   gallery.innerHTML = p.media.slice(1).map((m, i) => fig(media(m), i + 1, m.alt)).join('');
 } else {
   hero.innerHTML = `<figure>${coverSvg(p, { index, variant: 0, label: true })}</figure>`;
@@ -54,7 +54,7 @@ if (p.media.length) {
 
 const nextLink = document.querySelector<HTMLAnchorElement>('[data-p-next]')!;
 const nextCover = document.querySelector<HTMLElement>('[data-p-next-cover]')!;
-const nextSvg = coverSvg(next, { index: nextIndex, variant: 0, label: false });
+const nextSvg = coverHtml(next, { index: nextIndex, variant: 0, label: false });
 nextLink.href = `./project.html?p=${next.slug}`;
 nextLink.setAttribute('aria-label', `Next project: ${next.title}`);
 nextLink.querySelector('[data-p-next-title]')!.textContent = next.title;

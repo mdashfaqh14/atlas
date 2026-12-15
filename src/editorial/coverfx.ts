@@ -42,14 +42,20 @@ void main(){
   gl_FragColor = vec4(mix(a, b, t), 1.0);
 }`;
 
-async function raster(svg: string): Promise<HTMLCanvasElement> {
-  const sized = svg.replace('<svg ', '<svg width="1600" height="1000" ');
+/** Draw one cover into a 1024 x 640 canvas: SVG markup, or the address of a picture (cropped to fill). */
+async function raster(src: string): Promise<HTMLCanvasElement> {
   const img = new Image();
-  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(sized)}`;
+  const svg = src.trimStart().startsWith('<');
+  img.src = svg
+    ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(src.replace('<svg ', '<svg width="1600" height="1000" '))}`
+    : src;
   await img.decode();
   const c = document.createElement('canvas');
   c.width = 1024; c.height = 640;
-  c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+  const iw = img.naturalWidth || 1600, ih = img.naturalHeight || 1000;
+  const s = Math.max(c.width / iw, c.height / ih);
+  const w = iw * s, h = ih * s;
+  c.getContext('2d')!.drawImage(img, (c.width - w) / 2, (c.height - h) / 2, w, h);
   return c;
 }
 
