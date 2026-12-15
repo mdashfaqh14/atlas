@@ -16,7 +16,7 @@ rollLinks('.bar__nav a');
 magnetic('.lost__home');
 
 const code = document.querySelector<HTMLElement>('[data-lost-code]')!;
-fitText(code);
+fitText(code, Math.round(window.innerHeight * 0.42));
 
 if (!prefersReducedMotion()) {
   const chars = splitChars(code);
