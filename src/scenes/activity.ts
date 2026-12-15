@@ -2,7 +2,7 @@ export interface Day { date: string; count: number }
 export interface Activity { login: string; from: string; to: string; total: number; days: Day[]; sample?: boolean }
 
 /**
- * Loads data/contributions.json written by `npm run data`.
+ * Loads data/contributions.json, saved from the public GitHub calendar.
  * The live site never calls GitHub and holds no token.
  * Until that file exists, a clearly labelled sample year is drawn instead,
  * so the landscape can be designed before the real data is in.
@@ -12,7 +12,7 @@ export function loadActivity(): Activity {
   return Object.values(files)[0] ?? sampleActivity();
 }
 
-/** Deterministic made-up history for design work only. Shown with a "Sample data" badge. */
+/** Deterministic made-up history for design work only. The hero caption says so when it is used. */
 function sampleActivity(): Activity {
   const to = new Date(Date.UTC(2026, 11, 12));
   const from = new Date(Date.UTC(2025, 0, 1));

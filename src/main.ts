@@ -20,13 +20,21 @@ const still = prefersReducedMotion();
 const touch = window.matchMedia('(hover: none), (pointer: coarse)').matches;
 const ACCENT = '#ff5a1f';
 
+/** Says plainly what the squares are, and what is lit. */
+function graphCaption() {
+  const total = activity.total.toLocaleString('en');
+  if (activity.sample) return `Sample data, not mine yet · ${total} made-up contributions`;
+  const first = activity.days.find((d) => d.count > 0);
+  const lit = first ? ` · lit up since ${formatDay(first.date)}` : '';
+  return `Every square is a day on my GitHub · ${total} contributions in the last year${lit}`;
+}
+
 function fillPage() {
   fillShared();
   document.querySelector('[data-name]')!.textContent = person.name;
   // One word of the statement in italic serif.
   document.querySelector('[data-statement]')!.innerHTML = person.statement.replace(/\bmove\b/, '<em>move</em>');
-  document.querySelector('[data-graph-caption]')!.textContent =
-    `Every square is one day of my code · ${activity.total.toLocaleString('en')} contributions · ${formatDay(activity.from)} to ${formatDay(activity.to)}`;
+  document.querySelector('[data-graph-caption]')!.textContent = graphCaption();
   document.querySelector('[data-work-count]')!.textContent = `${projects.length} projects`;
 
   document.querySelector('[data-work]')!.innerHTML = projects.map((p, i) => `
