@@ -5,9 +5,20 @@
     <link rel="preload" href="/node_modules/@fontsource-variable/inter-tight/files/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Project · Atlas</title>
-    <meta name="description" content="" />
+    <meta name="description" content="A case study by Md Ashfaq, a developer in Lucknow who builds websites that move." />
+    <meta property="og:title" content="Md Ashfaq · Atlas" />
+    <meta property="og:description" content="A case study by Md Ashfaq, a developer in Lucknow who builds websites that move." />
+    <meta property="og:image" content="https://mdashfaqh14.github.io/atlas/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Md Ashfaq in large white letters on black, with an orange grid of coding days." />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Md Ashfaq · Atlas" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:creator" content="@mdashfaqh07" />
     <meta name="theme-color" content="#0a0a0a" />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <script>try{if(sessionStorage.getItem('atlas:expand'))document.documentElement.classList.add('is-arriving')}catch(e){}</script>
   </head>
   <body>
@@ -41,21 +52,30 @@
 
       <div class="case__hero" data-p-hero></div>
 
-      <section class="case__body">
-        <div class="case__block"><h2>(A) The problem</h2><p data-p-problem></p></div>
-        <div class="case__block"><h2>(B) What I built</h2><p data-p-built></p></div>
-        <div class="case__block"><h2>(C) What I learned</h2><p data-p-learned></p></div>
+      <section class="case__body" aria-label="The story">
+        <div class="case__block"><h2><span class="case__num">A</span>The problem</h2><p data-p-problem></p></div>
+        <div class="case__block"><h2><span class="case__num">B</span>What I built</h2><p data-p-built></p></div>
+        <div class="case__block"><h2><span class="case__num">C</span>What I learned</h2><p data-p-learned></p></div>
       </section>
 
       <div class="case__gallery" data-p-gallery></div>
 
-      <a class="case__next" data-p-next data-cursor data-cursor-label="Next">
-        <span class="mono">Next project</span>
-        <span class="case__next-title" data-p-next-title></span>
-      </a>
+      <section class="case__next" aria-label="Next project">
+        <a class="case__next-link" data-p-next data-cursor data-cursor-label="Next">
+          <span class="case__next-top mono"><span>Next project</span><span data-p-next-index></span></span>
+          <span class="case__next-titlebox"><span class="case__next-title" data-p-next-title></span></span>
+          <figure class="case__next-cover" data-p-next-cover></figure>
+        </a>
+      </section>
     </main>
 
-    <footer class="contact" id="contact">
+    <footer class="contact" id="contact" aria-labelledby="contact-title">
+      <header class="section-head">
+        <span class="mono">(03)</span>
+        <span class="mono">Contact</span>
+        <span class="mono" data-clock-full></span>
+      </header>
+      <h2 id="contact-title" class="contact__big" data-hello>Say hello</h2>
       <ul class="contact__list" data-contact></ul>
       <div class="contact__base">
         <p class="mono"><span data-colophon></span></p>

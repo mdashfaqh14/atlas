@@ -10,7 +10,7 @@ import { createCursor } from './kit/cursor';
 import { loadActivity, formatDay } from './scenes/activity';
 import { coverSvg } from './scenes/cover';
 import { createCommitName } from './editorial/commits';
-import { startClock, fitText, splitChars, routeLinks, revealOnScroll, arriveFromVeil, rollLinks, magnetic, expandTo, scrollProgress } from './editorial/common';
+import { startClock, splitChars, routeLinks, revealOnScroll, arriveFromVeil, rollLinks, magnetic, expandTo, scrollProgress, sayHello, autoHideBar } from './editorial/common';
 import { person, projects, reportPlaceholders } from './content';
 import { fillShared } from './shared';
 
@@ -56,10 +56,6 @@ function fillPage() {
   const words = ['Websites that move', 'Tools for people who build them', 'Made in Lucknow', 'Open to work in 2027'];
   const run = words.map((w) => `<span>${w}</span><i aria-hidden="true">✳</i>`).join('');
   document.querySelector('[data-marquee-track]')!.innerHTML = `<div class="marquee__run">${run}</div><div class="marquee__run">${run}</div>`;
-
-  const email = person.links.email.includes('@') ? person.links.email : '';
-  const hello = document.querySelector<HTMLElement>('[data-hello]')!;
-  if (email) hello.innerHTML = `<a href="mailto:${email}" data-cursor>Say hello</a>`;
 }
 
 /** The commit graph gathers into the name, then spreads back as the hero scrolls away. */
@@ -217,26 +213,6 @@ function startManifesto() {
   });
 }
 
-/** "Say hello" spreads its letters toward the pointer. */
-function startHello() {
-  const el = document.querySelector<HTMLElement>('[data-hello]')!;
-  const target = el.querySelector<HTMLElement>('a') ?? el;
-  fitText(target, 420);
-  if (still) return;
-  const chars = splitChars(target);
-  gsap.from(chars, { yPercent: 100, duration: 1.1, ease: 'expo.out', stagger: 0.04, scrollTrigger: { trigger: el, start: 'top 85%', once: true } });
-  if (touch) return;
-  el.addEventListener('pointermove', (e) => {
-    const r = el.getBoundingClientRect();
-    chars.forEach((c) => {
-      const cr = c.getBoundingClientRect();
-      const d = Math.abs(e.clientX - (cr.left + cr.width / 2)) / r.width;
-      gsap.to(c, { '--w': 300 + 600 * Math.max(0, 1 - d * 3), color: d < 0.08 ? ACCENT : '', duration: 0.5, ease: 'expo.out', overwrite: 'auto' });
-    });
-  });
-  el.addEventListener('pointerleave', () => gsap.to(chars, { '--w': 800, color: '', duration: 0.8, ease: 'expo.out' }));
-}
-
 async function boot() {
   fillPage();
   reportPlaceholders();
@@ -248,6 +224,7 @@ async function boot() {
   routeLinks();
   openRows();
   scrollProgress();
+  autoHideBar();
   const fonts = document.fonts.ready;
   const arriving = arriveFromVeil();
   const hero = startHero();
@@ -266,7 +243,7 @@ async function boot() {
   fitRows();
   startMarquee();
   startManifesto();
-  startHello();
+  sayHello();
   startAbout();
   revealOnScroll();
 }

@@ -190,3 +190,44 @@ export function magnetic(selector: string, pull = 0.35): void {
     el.addEventListener('pointerleave', () => { x(0); y(0); });
   });
 }
+
+/** "Say hello" rises letter by letter, and its letters swell toward the pointer. */
+export function sayHello(): void {
+  const el = document.querySelector<HTMLElement>('[data-hello]');
+  if (!el) return;
+  const target = el.querySelector<HTMLElement>('a') ?? el;
+  fitText(target, 420);
+  if (prefersReducedMotion()) return;
+  const chars = splitChars(target);
+  gsap.from(chars, { yPercent: 100, duration: 1.1, ease: 'expo.out', stagger: 0.04, scrollTrigger: { trigger: el, start: 'top 85%', once: true } });
+  if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  el.addEventListener('pointermove', (e) => {
+    const r = el.getBoundingClientRect();
+    chars.forEach((c) => {
+      const cr = c.getBoundingClientRect();
+      const d = Math.abs(e.clientX - (cr.left + cr.width / 2)) / r.width;
+      gsap.to(c, { '--w': 300 + 600 * Math.max(0, 1 - d * 3), color: d < 0.08 ? '#ff5a1f' : '', duration: 0.5, ease: 'expo.out', overwrite: 'auto' });
+    });
+  });
+  el.addEventListener('pointerleave', () => gsap.to(chars, { '--w': 800, color: '', duration: 0.8, ease: 'expo.out' }));
+}
+
+/** The top bar slides away while you read down the page and comes back when you scroll up. */
+export function autoHideBar(): void {
+  const bar = document.querySelector<HTMLElement>('.bar');
+  if (!bar) return;
+  let last = window.scrollY;
+  let hidden = false;
+  const show = (yes: boolean) => {
+    if (hidden === !yes) return;
+    hidden = !yes;
+    gsap.to(bar, { yPercent: yes ? 0 : -110, duration: prefersReducedMotion() ? 0 : 0.6, ease: 'expo.out' });
+  };
+  window.addEventListener('scroll', () => {
+    const y = window.scrollY;
+    if (Math.abs(y - last) < 6) return;
+    show(y < last || y < 120);
+    last = y;
+  }, { passive: true });
+  bar.addEventListener('focusin', () => show(true));
+}
