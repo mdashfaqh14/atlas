@@ -10,6 +10,7 @@ import { person, projects, lab, reportPlaceholders } from './content';
 import { siteMenu } from './editorial/menu';
 import { fillShared } from './shared';
 import { coverHtml, coverSvg } from './scenes/cover';
+import { stepsHtml, playSteps } from './scenes/steps';
 import { goTo, startClock, fitText, splitChars, routeLinks, arriveFromVeil, rollLinks, magnetic, arriveFromExpand, scrollProgress, expandTo, sayHello, autoHideBar } from './editorial/common';
 
 const slug = new URLSearchParams(location.search).get('p');
@@ -46,6 +47,11 @@ const fig = (inner: string, n: number, caption: string) =>
 if (p.media.length) {
   hero.innerHTML = `<figure>${media(p.media[0], true)}</figure>`;
   gallery.innerHTML = p.media.slice(1).map((m, i) => fig(media(m), i + 1, m.alt)).join('');
+} else if (p.steps?.length) {
+  hero.innerHTML = `<figure>${coverSvg(p, { index, variant: 0, label: true })}</figure>`;
+  gallery.classList.replace('case__gallery', 'case__steps');
+  gallery.innerHTML = stepsHtml(p);
+  playSteps(gallery as HTMLElement, prefersReducedMotion());
 } else {
   hero.innerHTML = `<figure>${coverSvg(p, { index, variant: 0, label: true })}</figure>`;
   const studies = ['Contour study, wide', 'Contour study, near', 'Contour study, far'];

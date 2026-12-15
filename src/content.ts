@@ -30,7 +30,14 @@ export interface Project {
   cover?: string;
   /** Day the project shipped (YYYY-MM-DD). Its peak rises at that point in the flight. Empty spreads peaks evenly. */
   date: string;
+  /**
+   * Three steps drawn as small diagrams on the project page, for projects with
+   * no screenshots yet. Once real pictures go in media, the pictures win.
+   */
+  steps?: { word: string; line: string; mark: StepMark }[];
 }
+
+export type StepMark = 'save' | 'sort' | 'return' | 'collect' | 'connect' | 'build';
 
 /*
  * DRAFT COPY: the words below are a first draft written from what you have
@@ -116,6 +123,11 @@ export const projects: Project[] = [
     accent: '#b9a4ff',
     media: [],
     date: '',
+    steps: [
+      { word: 'Save', line: 'Save a post from Instagram or Threads the moment you see it.', mark: 'save' },
+      { word: 'Sort', line: 'Each saved link is described and sorted on its own, into collections and tags.', mark: 'sort' },
+      { word: 'Return', line: 'It comes back when you have time, in your inbox or in focus mode.', mark: 'return' },
+    ],
   },
   {
     slug: 'template-collection',
@@ -131,6 +143,11 @@ export const projects: Project[] = [
     accent: '#5fd0c0',
     media: [],
     date: '',
+    steps: [
+      { word: 'Collect', line: 'Templates of every kind, gathered into one large, easy library.', mark: 'collect' },
+      { word: 'Connect', line: 'An MCP server and skills let AI models reach the whole collection.', mark: 'connect' },
+      { word: 'Build', line: 'The models learn from good templates and build better sites.', mark: 'build' },
+    ],
   },
 ];
 
