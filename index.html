@@ -34,7 +34,7 @@
     <header class="bar">
       <a class="bar__brand" href="#main" data-cursor>Md Ashfaq</a>
       <nav class="bar__nav" aria-label="Sections">
-        <a href="#work" data-cursor>Work</a><a href="#about" data-cursor>About</a><a href="#contact" data-cursor>Contact</a>
+        <a href="#work" data-cursor>Work</a><a href="#lab" data-cursor>Lab</a><a href="#about" data-cursor>About</a><a href="#contact" data-cursor>Contact</a>
       </nav>
       <span class="bar__end"><button class="bar__cmd" type="button" data-cmd-open aria-label="Open the jump menu" data-cursor><span data-cmd-key>⌘K</span></button><span class="bar__clock mono" data-clock></span></span>
     </header>
@@ -74,9 +74,23 @@
         <div class="float" data-float aria-hidden="true"><div class="float__stack" data-float-stack></div></div>
       </section>
 
-      <section class="about" id="about" aria-labelledby="about-title">
+      <section class="lab" id="lab" aria-labelledby="lab-title" data-lab-section>
         <header class="section-head">
           <span class="mono">(02)</span>
+          <h2 id="lab-title" class="section-head__title" data-reveal>Lab</h2>
+          <span class="mono" data-lab-count></span>
+        </header>
+        <div class="lab__lead">
+          <p class="lab__intro">Smaller sites I made to try one idea each. All of them are live, so <em>go and touch them</em>.</p>
+          <p class="lab__hint mono" aria-hidden="true"><span class="cue--fine">Scroll sideways</span><span class="cue--touch">Swipe</span> →</p>
+        </div>
+        <div class="lab__pin" data-lab-pin><ol class="lab__track" data-lab></ol></div>
+        <div class="lab__bar" aria-hidden="true"><i data-lab-bar></i></div>
+      </section>
+
+      <section class="about" id="about" aria-labelledby="about-title">
+        <header class="section-head">
+          <span class="mono">(03)</span>
           <h2 id="about-title" class="section-head__title" data-reveal>About</h2>
           <span class="mono">Lucknow</span>
         </header>
@@ -96,7 +110,7 @@
 
     <footer class="contact" id="contact" aria-labelledby="contact-title">
       <header class="section-head">
-        <span class="mono">(03)</span>
+        <span class="mono">(04)</span>
         <span class="mono">Contact</span>
         <span class="mono" data-clock-full></span>
       </header>

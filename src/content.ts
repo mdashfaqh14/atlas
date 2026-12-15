@@ -134,6 +134,40 @@ export const projects: Project[] = [
   },
 ];
 
+/**
+ * The lab: smaller sites, each a live page on GitHub Pages. The pictures are
+ * screenshots of those pages, kept in public/work/lab/.
+ */
+export interface LabItem { title: string; kind: string; note: string; year: string; src: string; link: string }
+
+export const lab: LabItem[] = [
+  {
+    title: 'Trivionix Next', kind: 'Studio site', year: '2026',
+    note: 'A red retro TV in the hero flips through my other builds, channel by channel.',
+    src: 'work/lab/trivionix-next.jpg', link: 'https://mdashfaqh14.github.io/trivionix-next/',
+  },
+  {
+    title: 'Trivionix Studio', kind: 'Studio site', year: '2026',
+    note: 'A pixel-art meadow, a desk monitor and one question: what does your business need?',
+    src: 'work/lab/trivionix-studio.jpg', link: 'https://mdashfaqh14.github.io/trivionix-studio/',
+  },
+  {
+    title: 'Trivionix Digital', kind: 'Agency site', year: '2026',
+    note: 'The quiet version: dark, serif, one green accent and a beam of light.',
+    src: 'work/lab/trivionix-digital.jpg', link: 'https://mdashfaqh14.github.io/trivionix-site/',
+  },
+  {
+    title: 'Tidewright', kind: 'Made with Site Director', year: '2026',
+    note: 'A campaign site for a made-up writers’ residency, built by the skill from a short brief.',
+    src: 'work/lab/tidewright.jpg', link: 'https://mdashfaqh14.github.io/tidewright/',
+  },
+  {
+    title: 'KALK Studio', kind: 'Made with Site Director', year: '2026',
+    note: 'A made-up type and identity studio, the skill’s second test.',
+    src: 'work/lab/kalk.jpg', link: 'https://mdashfaqh14.github.io/kalk-studio/',
+  },
+];
+
 /** In development, lists how many placeholders are still in this file. */
 export function reportPlaceholders(): void {
   if (!import.meta.env.DEV) return;
@@ -143,6 +177,6 @@ export function reportPlaceholders(): void {
     else if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${path}[${i}]`));
     else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, path ? `${path}.${k}` : k);
   };
-  walk({ person, projects }, '');
+  walk({ person, projects, lab }, '');
   if (left.length) console.info(`Atlas: ${left.length} placeholders left in src/content.ts`, left);
 }

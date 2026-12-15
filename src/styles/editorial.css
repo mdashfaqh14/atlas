@@ -146,6 +146,48 @@ body::after {
 .float__item svg, .float__item img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
 .float__item figcaption { position: absolute; left: 0.8rem; bottom: 0.7rem; color: #fff; mix-blend-mode: difference; }
 
+/* Lab: a sideways row of live sites. On a mouse the section pins and the row
+   slides with the scroll; on touch it is a row you swipe, card by card. */
+.lab { padding-top: clamp(5rem, 16vh, 10rem); }
+.lab.is-pinned { height: 100svh; padding-top: clamp(4.5rem, 11vh, 7rem); display: flex; flex-direction: column; box-sizing: border-box; }
+.lab__lead { display: flex; justify-content: space-between; align-items: end; gap: 1rem 2rem; flex-wrap: wrap; padding: clamp(1.2rem, 3vh, 2rem) var(--pad) 0; }
+.lab__intro { margin: 0; max-width: 34ch; font: 500 clamp(1.15rem, 0.9rem + 0.9vw, 1.7rem) / 1.2 var(--font-display); letter-spacing: -0.02em; text-wrap: pretty; }
+.lab__intro em { font: italic 400 1.1em / 1 var(--font-serif); letter-spacing: 0; color: var(--accent); }
+.lab__pin { overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--pad); scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.lab__pin::-webkit-scrollbar { display: none; }
+.lab.is-pinned .lab__pin { overflow: visible; flex: 1; display: flex; align-items: center; min-height: 0; }
+.lab__track { list-style: none; margin: 0; padding: clamp(1.5rem, 4vh, 3rem) var(--pad); display: flex; gap: clamp(1rem, 2.2vw, 2.4rem); width: max-content; will-change: transform; }
+.lab__card { flex: none; width: clamp(16.5rem, 78vw, 26rem); scroll-snap-align: start; transform-origin: 50% 100%; }
+.lab.is-pinned .lab__card { width: clamp(20rem, 36vw, 38rem); }
+.lab__link { display: grid; gap: 0.75rem; color: var(--ink); }
+.lab__shot { position: relative; display: block; aspect-ratio: 1024 / 641; overflow: hidden; border-radius: 4px; background: #151413; }
+.lab__shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center top; transform-origin: center; }
+.lab.is-pinned .lab__shot img { width: 116%; margin-left: -8%; max-width: none; }
+.lab__shot::after {
+  content: ''; position: absolute; inset: 0; background: var(--accent); mix-blend-mode: multiply; opacity: 0;
+  transition: opacity 0.5s var(--ease-expo);
+}
+.lab__meta { display: flex; gap: 1.2rem; }
+.lab__meta span:last-child { margin-left: auto; }
+.lab__title { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; font: 700 clamp(1.5rem, 1rem + 1.6vw, 2.6rem) / 1 var(--font-display); letter-spacing: -0.035em; }
+.lab__arrow { font-weight: 400; color: var(--accent); transition: transform 0.5s var(--ease-expo); }
+.lab__note { color: var(--ink-quiet); font-size: var(--step--1); line-height: 1.45; max-width: 40ch; text-wrap: pretty; }
+.lab__card--end { align-self: stretch; }
+.lab__more { height: 100%; aspect-ratio: auto; min-height: 12rem; align-content: space-between; padding: 1.4rem; box-sizing: border-box; border: 1px solid var(--line); border-radius: 4px; transition: background 0.5s var(--ease-expo), color 0.5s var(--ease-expo); }
+.lab__card--end { width: clamp(14rem, 60vw, 18rem); }
+.lab.is-pinned .lab__card--end { width: clamp(16rem, 22vw, 22rem); }
+.lab__more-big { font: 700 clamp(2rem, 1.2rem + 2.6vw, 3.6rem) / 0.95 var(--font-display); letter-spacing: -0.04em; }
+.lab__more-big em { font: italic 400 1.08em / 1 var(--font-serif); letter-spacing: -0.01em; color: var(--accent); transition: color 0.5s; }
+.lab__bar { margin: 0 var(--pad); height: 2px; background: var(--line); overflow: hidden; }
+.lab__bar i { display: block; height: 100%; background: var(--accent); transform-origin: left; transform: scaleX(0.08); }
+.lab.is-pinned .lab__bar { margin-bottom: clamp(1.5rem, 5vh, 3rem); }
+@media (hover: hover) and (pointer: fine) {
+  .lab__link:hover .lab__shot::after, .lab__link:focus-visible .lab__shot::after { opacity: 0.22; }
+  .lab__link:hover .lab__arrow, .lab__link:focus-visible .lab__arrow { transform: translate(0.25em, -0.25em); }
+  .lab__more:hover { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+  .lab__more:hover .lab__more-big em, .lab__more:hover .mono { color: var(--bg); }
+}
+
 /* About. */
 .about { padding-top: clamp(5rem, 16vh, 10rem); }
 .about__grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(2rem, 5vw, 6rem); padding: clamp(2rem, 5vw, 4rem) var(--pad) 0; }

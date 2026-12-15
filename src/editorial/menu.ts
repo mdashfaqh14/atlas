@@ -93,6 +93,7 @@ export function commandMenu(items: MenuItem[], lock?: { stop(): void; start(): v
 /** The site's own entries: every project, the three sections and the outside links. */
 export function siteMenu(opts: {
   projects: { slug: string; title: string; year: string }[];
+  lab?: { title: string; link: string }[];
   links: { github?: string; x?: string; email?: string };
   goTo(href: string, title: string): void;
   openProject?(i: number): void;
@@ -102,18 +103,19 @@ export function siteMenu(opts: {
   const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   document.querySelectorAll('[data-cmd-key]').forEach((k) => { k.textContent = mac ? '⌘K' : 'Ctrl K'; });
   const section = (id: string, label: string): MenuItem => ({
-    group: 'Sections', label, hint: `0${['work', 'about', 'contact'].indexOf(id) + 1}`,
+    group: 'Sections', label, hint: `0${['work', 'lab', 'about', 'contact'].indexOf(id) + 1}`,
     run: () => (opts.scrollTo ? opts.scrollTo(id) : opts.goTo(`./#${id}`, 'Md Ashfaq')),
   });
-  const out = (label: string, href: string, hint: string): MenuItem => ({
-    group: 'Elsewhere', label, hint, run: () => { window.open(href, '_blank', 'noopener'); },
+  const out = (label: string, href: string, hint: string, group = 'Elsewhere'): MenuItem => ({
+    group, label, hint, run: () => { window.open(href, '_blank', 'noopener'); },
   });
   const items: MenuItem[] = [
     ...opts.projects.map((p, i): MenuItem => ({
       group: 'Work', label: p.title, hint: p.year,
       run: () => (opts.openProject ? opts.openProject(i) : opts.goTo(`./project.html?p=${p.slug}`, p.title)),
     })),
-    section('work', 'Selected work'), section('about', 'About'), section('contact', 'Contact'),
+    ...(opts.lab ?? []).map((l): MenuItem => out(l.title, l.link, 'Live ↗', 'Lab')),
+    section('work', 'Selected work'), section('lab', 'Lab'), section('about', 'About'), section('contact', 'Contact'),
   ];
   if (opts.links.email?.includes('@')) items.push(out('Email', `mailto:${opts.links.email}`, 'Write'));
   if (opts.links.github) items.push(out('GitHub', opts.links.github, 'Code ↗'));

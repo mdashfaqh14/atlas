@@ -11,7 +11,7 @@ import { loadActivity, formatDay } from './scenes/activity';
 import { coverHtml, coverSource } from './scenes/cover';
 import { createCommitName } from './editorial/commits';
 import { goTo, startClock, splitChars, routeLinks, revealOnScroll, arriveFromVeil, rollLinks, magnetic, expandTo, scrollProgress, sayHello, autoHideBar } from './editorial/common';
-import { person, projects, reportPlaceholders } from './content';
+import { person, projects, lab, reportPlaceholders } from './content';
 import { fillShared } from './shared';
 import { siteMenu } from './editorial/menu';
 
@@ -41,6 +41,23 @@ function fillPage() {
     </li>`).join('');
   document.querySelector('[data-float-stack]')!.innerHTML = projects.map((p, i) =>
     `<figure class="float__item">${coverHtml(p, { index: i, label: false })}<figcaption class="mono">${p.role} · ${p.year}</figcaption></figure>`).join('');
+
+  document.querySelector('[data-lab-count]')!.textContent = `${lab.length} live sites`;
+  document.querySelector('[data-lab]')!.innerHTML = lab.map((l, i) => `
+    <li class="lab__card">
+      <a class="lab__link" href="${l.link}" target="_blank" rel="noopener" data-cursor data-cursor-label="Open ↗">
+        <span class="lab__shot"><img src="${l.src}" alt="The ${l.title} home page" width="1024" height="641" loading="lazy" decoding="async" draggable="false"></span>
+        <span class="lab__meta mono"><span>${String(i + 1).padStart(2, '0')}</span><span>${l.kind}</span><span>${l.year}</span></span>
+        <span class="lab__title">${l.title}<span class="lab__arrow" aria-hidden="true">↗</span></span>
+        <span class="lab__note">${l.note}</span>
+      </a>
+    </li>`).join('') + `
+    <li class="lab__card lab__card--end">
+      <a class="lab__link lab__more" href="${person.links.github}" target="_blank" rel="noopener" data-cursor data-cursor-label="GitHub ↗">
+        <span class="lab__more-big">More on<br><em>GitHub</em> ↗</span>
+        <span class="mono">Every site here is an open repository</span>
+      </a>
+    </li>`;
 
   document.querySelector('[data-bio]')!.innerHTML = person.bio.map((b) => `<p>${b}</p>`).join('');
   document.querySelector('[data-tools]')!.textContent = person.tools.join(', ');
@@ -226,6 +243,67 @@ function openRows() {
   });
 }
 
+/**
+ * The lab, on a mouse: the section holds still and the row of sites slides
+ * sideways as you scroll. Cards lean with the speed and each picture drifts
+ * inside its frame. On phones it is a row you swipe, snapping card by card.
+ */
+function startLab() {
+  const section = document.querySelector<HTMLElement>('[data-lab-section]')!;
+  const pin = document.querySelector<HTMLElement>('[data-lab-pin]')!;
+  const track = document.querySelector<HTMLElement>('[data-lab]')!;
+  const bar = document.querySelector<HTMLElement>('[data-lab-bar]')!;
+  const cards = [...track.querySelectorAll<HTMLElement>('.lab__card')];
+  const imgs = cards.map((c) => c.querySelector<HTMLElement>('img'));
+  const touchBar = () => {
+    const max = pin.scrollWidth - pin.clientWidth;
+    bar.style.transform = `scaleX(${max > 0 ? (0.08 + 0.92 * pin.scrollLeft / max).toFixed(3) : 1})`;
+  };
+  pin.addEventListener('scroll', touchBar, { passive: true });
+  touchBar();
+  if (still) return;
+  gsap.from(cards, {
+    y: 80, autoAlpha: 0, duration: 1.2, ease: 'expo.out', stagger: 0.08,
+    scrollTrigger: { trigger: section, start: 'top 70%', once: true },
+  });
+  const mm = gsap.matchMedia();
+  mm.add('(hover: hover) and (pointer: fine) and (min-width: 761px)', () => {
+    section.classList.add('is-pinned');
+    const skew = gsap.quickTo(cards, 'skewX', { duration: 0.6, ease: 'power3.out' });
+    const distance = () => Math.max(0, track.scrollWidth - window.innerWidth);
+    const drift = () => {
+      const mid = window.innerWidth / 2;
+      cards.forEach((c, i) => {
+        const img = imgs[i];
+        if (!img) return;
+        const r = c.getBoundingClientRect();
+        const off = (r.left + r.width / 2 - mid) / window.innerWidth;
+        gsap.set(img, { xPercent: Math.max(-1, Math.min(1, off)) * -7 });
+      });
+    };
+    const tween = gsap.to(track, {
+      x: () => -distance(), ease: 'none',
+      scrollTrigger: {
+        trigger: section, start: 'top top', end: () => `+=${distance()}`,
+        pin: true, scrub: 0.6, invalidateOnRefresh: true, anticipatePin: 1,
+        onUpdate: (st) => {
+          bar.style.transform = `scaleX(${(0.08 + 0.92 * st.progress).toFixed(3)})`;
+          skew(Math.max(-8, Math.min(8, st.getVelocity() / -250)));
+          drift();
+        },
+        onLeave: () => skew(0), onLeaveBack: () => skew(0),
+      },
+    });
+    drift();
+    return () => {
+      tween.scrollTrigger?.kill(); tween.kill();
+      section.classList.remove('is-pinned');
+      gsap.set([track, ...cards], { clearProps: 'transform' });
+      imgs.forEach((img) => img && gsap.set(img, { clearProps: 'transform' }));
+    };
+  });
+}
+
 /** About: the first paragraph lights up as you read it, the initials drift up. */
 function startAbout() {
   if (still) return;
@@ -282,7 +360,7 @@ async function boot() {
   const lenis = initSmoothScroll();
   createCursor();
   siteMenu({
-    projects, links: person.links, goTo, lock: lenis,
+    projects, lab, links: person.links, goTo, lock: lenis,
     openProject: (i) => document.querySelector<HTMLElement>(`.row[data-i="${i}"]`)?.click(),
     scrollTo: (id) => {
       const el = document.getElementById(id);
@@ -312,6 +390,7 @@ async function boot() {
   name.intro(2.4);
   startWork();
   fitRows();
+  startLab();
   startMarquee();
   startManifesto();
   sayHello();
