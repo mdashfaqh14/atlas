@@ -353,3 +353,6 @@ html.is-arriving::after { content: ""; position: fixed; inset: 0; z-index: 85; b
 .bar__cmd { display: inline-flex; align-items: center; gap: 0.35rem; margin-right: 1.2rem; padding: 0.35rem 0.55rem; border: 1px solid var(--line); border-radius: 5px; font: 500 0.7rem / 1 var(--font-mono); letter-spacing: 0.08em; color: rgb(255 255 255 / 0.7); background: none; cursor: pointer; transition: color 0.3s, border-color 0.3s; }
 .bar__cmd:hover, .bar__cmd:focus-visible { color: var(--accent); border-color: var(--accent); }
 @media (hover: none), (pointer: coarse) { .bar__cmd { display: none; } }
+.cmd__item.is-on .cmd__hint { opacity: 0.75; }
+.cmd__list { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.2) transparent; }
+@media (max-width: 760px) { .bar__cmd { display: none; } }
