@@ -9,7 +9,7 @@ import { createCursor } from './kit/cursor';
 import { projects, reportPlaceholders } from './content';
 import { fillShared } from './shared';
 import { coverSvg } from './scenes/cover';
-import { startClock, fitText, splitChars, routeLinks, arriveFromVeil } from './editorial/common';
+import { startClock, fitText, splitChars, routeLinks, arriveFromVeil, rollLinks, magnetic } from './editorial/common';
 
 const slug = new URLSearchParams(location.search).get('p');
 const index = projects.findIndex((p) => p.slug === slug);
@@ -57,6 +57,8 @@ reportPlaceholders();
 startClock();
 initSmoothScroll();
 createCursor();
+rollLinks('.bar__nav a, .contact__list a, .contact__base a');
+magnetic('.contact__list a, .contact__base a, .case__link');
 routeLinks();
 
 const title = document.querySelector<HTMLElement>('[data-p-title]')!;

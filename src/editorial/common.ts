@@ -101,3 +101,28 @@ export function revealOnScroll(selector = '[data-reveal]'): void {
     });
   });
 }
+
+/** Links whose words roll up to a second copy on hover. */
+export function rollLinks(selector: string): void {
+  document.querySelectorAll<HTMLElement>(selector).forEach((a) => {
+    if (a.querySelector('.roll')) return;
+    const text = a.textContent?.trim() ?? '';
+    a.setAttribute('aria-label', a.getAttribute('aria-label') ?? text);
+    a.innerHTML = `<span class="roll" aria-hidden="true"><span>${text}</span><span>${text}</span></span>`;
+  });
+}
+
+/** Buttons that lean toward a nearby pointer and settle back when it leaves. */
+export function magnetic(selector: string, pull = 0.35): void {
+  if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches || prefersReducedMotion()) return;
+  document.querySelectorAll<HTMLElement>(selector).forEach((el) => {
+    const x = gsap.quickTo(el, 'x', { duration: 0.6, ease: 'elastic.out(1, 0.45)' });
+    const y = gsap.quickTo(el, 'y', { duration: 0.6, ease: 'elastic.out(1, 0.45)' });
+    el.addEventListener('pointermove', (e) => {
+      const r = el.getBoundingClientRect();
+      x((e.clientX - (r.left + r.width / 2)) * pull);
+      y((e.clientY - (r.top + r.height / 2)) * pull);
+    });
+    el.addEventListener('pointerleave', () => { x(0); y(0); });
+  });
+}

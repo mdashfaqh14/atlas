@@ -16,6 +16,7 @@ export interface CommitName {
   intro(duration?: number): Promise<void>;
   /** Day under the pointer, if any. */
   onHover(fn: (label: string | null, x: number, y: number) => void): void;
+  onBurst(fn: () => void): void;
   layout(): void;
 }
 
@@ -46,6 +47,7 @@ export function createCommitName(canvas: HTMLCanvasElement, activity: Activity, 
   let morph = 0, introT = still ? 1 : 0;
   const pointer = { x: -1e4, y: -1e4, inside: false };
   const hoverFns: ((label: string | null, x: number, y: number) => void)[] = [];
+  const burstFns: (() => void)[] = [];
   let lastHover = -1;
 
   function sampleName(step: number, off: HTMLCanvasElement) {
@@ -194,7 +196,19 @@ export function createCommitName(canvas: HTMLCanvasElement, activity: Activity, 
     pointer.inside = pointer.x >= 0 && pointer.y >= 0 && pointer.x <= r.width && pointer.y <= r.height;
   };
   window.addEventListener('pointermove', move, { passive: true });
-  window.addEventListener('pointerdown', move, { passive: true });
+  window.addEventListener('pointerdown', (e) => {
+    move(e);
+    if (still || !pointer.inside) return;
+    const reach = Math.max(140, W * 0.22);
+    for (const c of cells) {
+      const dx = c.x - pointer.x, dy = c.y - pointer.y;
+      const d = Math.hypot(dx, dy) || 1;
+      if (d > reach) continue;
+      const f = Math.pow(1 - d / reach, 1.4) * 2600 * (0.7 + Math.random() * 0.6);
+      c.vx += (dx / d) * f; c.vy += (dy / d) * f - f * 0.25;
+    }
+    burstFns.forEach((f) => f());
+  }, { passive: true });
   document.addEventListener('pointerleave', () => { pointer.inside = false; });
 
   layout();
@@ -223,6 +237,7 @@ export function createCommitName(canvas: HTMLCanvasElement, activity: Activity, 
       });
     },
     onHover(fn) { hoverFns.push(fn); },
+    onBurst(fn) { burstFns.push(fn); },
     layout,
   };
 }

@@ -10,7 +10,7 @@ import { createCursor } from './kit/cursor';
 import { loadActivity, formatDay } from './scenes/activity';
 import { coverSvg } from './scenes/cover';
 import { createCommitName } from './editorial/commits';
-import { startClock, fitText, splitChars, routeLinks, revealOnScroll, arriveFromVeil } from './editorial/common';
+import { startClock, fitText, splitChars, routeLinks, revealOnScroll, arriveFromVeil, rollLinks, magnetic } from './editorial/common';
 import { person, projects, reportPlaceholders } from './content';
 import { fillShared } from './shared';
 
@@ -30,7 +30,7 @@ function fillPage() {
 
   document.querySelector('[data-work]')!.innerHTML = projects.map((p, i) => `
     <li class="index__item">
-      <a class="row" href="./project.html?p=${p.slug}" data-go="${p.title}" data-i="${i}" data-cursor>
+      <a class="row" href="./project.html?p=${p.slug}" data-go="${p.title}" data-i="${i}" data-cursor data-cursor-label="View">
         <span class="row__n mono">${String(i + 1).padStart(2, '0')}</span>
         <span class="row__title"><span class="row__word">${p.title}</span></span>
         <span class="row__sum">${p.summary}</span>
@@ -100,7 +100,7 @@ function fitRows() {
       k = Math.min(k, (100 * box) / Math.max(1, w.scrollWidth));
     });
     index.classList.remove('is-measuring');
-    const cap = Math.min(152, Math.max(41.6, 16 + 0.072 * window.innerWidth));
+    const cap = Math.min(190, Math.max(41.6, 16 + 0.1 * window.innerWidth));
     index.style.setProperty('--row-size', `${Math.min(cap, k * 0.98).toFixed(1)}px`);
   };
   fit();
@@ -194,6 +194,8 @@ async function boot() {
   startClock();
   initSmoothScroll();
   createCursor();
+  rollLinks('.bar__nav a, .contact__list a, .contact__base a');
+  magnetic('.contact__list a, .contact__base a');
   routeLinks();
   const fonts = document.fonts.ready;
   const arriving = arriveFromVeil();

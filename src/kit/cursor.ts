@@ -21,6 +21,9 @@ export function createCursor(): Cursor | null {
   const over = (e: PointerEvent) => {
     const hit = (e.target as Element | null)?.closest('[data-cursor], a, button');
     ring.classList.toggle('is-hover', Boolean(hit));
+    const word = (e.target as Element | null)?.closest<HTMLElement>('[data-cursor-label]')?.dataset.cursorLabel ?? '';
+    if (word) label.textContent = word;
+    ring.classList.toggle('is-label', Boolean(word));
   };
   window.addEventListener('pointermove', move, { passive: true });
   window.addEventListener('pointerover', over, { passive: true });
