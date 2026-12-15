@@ -48,6 +48,7 @@ export function createCommitName(canvas: HTMLCanvasElement, activity: Activity, 
   const pointer = { x: -1e4, y: -1e4, inside: false };
   const hoverFns: ((label: string | null, x: number, y: number) => void)[] = [];
   const burstFns: (() => void)[] = [];
+  let loose = 0;
   let lastHover = -1;
 
   function sampleName(step: number, off: HTMLCanvasElement) {
@@ -136,7 +137,10 @@ export function createCommitName(canvas: HTMLCanvasElement, activity: Activity, 
   function frame(dt: number) {
     if (!W) return;
     // Pointer pushes squares away; springs bring them home.
-    const R = Math.max(60, W * 0.07), k = 90, damp = Math.exp(-11 * dt);
+    // After a click the springs go loose for a moment, so the scatter hangs in the air before it settles.
+    loose = Math.max(0, loose - dt / 1.6);
+    const L = loose * loose;
+    const R = Math.max(60, W * 0.07), k = 90 - 72 * L, damp = Math.exp(-(11 - 8.5 * L) * dt);
     let hover = -1, hoverD = Infinity;
     // Morph from name (0) to graph (1). On arrival, introT runs the other way, graph to name.
     const m = Math.max(morph, 1 - introT);
@@ -204,9 +208,10 @@ export function createCommitName(canvas: HTMLCanvasElement, activity: Activity, 
       const dx = c.x - pointer.x, dy = c.y - pointer.y;
       const d = Math.hypot(dx, dy) || 1;
       if (d > reach) continue;
-      const f = Math.pow(1 - d / reach, 1.4) * 2600 * (0.7 + Math.random() * 0.6);
+      const f = Math.pow(1 - d / reach, 1.2) * 1300 * (0.6 + Math.random() * 0.8);
       c.vx += (dx / d) * f; c.vy += (dy / d) * f - f * 0.25;
     }
+    loose = 1;
     burstFns.forEach((f) => f());
   }, { passive: true });
   document.addEventListener('pointerleave', () => { pointer.inside = false; });
