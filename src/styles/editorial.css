@@ -204,7 +204,7 @@ body::after {
   .hero__pin { padding-top: calc(var(--pad) * 4); }
   .hero__top span:nth-child(3) { display: none; }
   .hero__foot { grid-template-columns: 1fr; }
-  .hero__cue { display: none; }
+  .hero__cue i { display: none; }
   .row { grid-template-columns: auto 1fr; grid-template-areas: "n y" "t t" "s s" "th th"; gap: 0.6rem 1rem; padding-block: 1.6rem; }
   .row__thumb { display: block; grid-area: th; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 4px; margin-top: 0.4rem; }
   .row__thumb svg { width: 100%; height: 100%; }
@@ -268,3 +268,10 @@ body::after {
 }
 
 .cursor.is-label { background: var(--ink); border-color: var(--ink); }
+
+/* The hint says click with a mouse, tap on a touch screen. */
+.cue--touch { display: none; }
+@media (hover: none), (pointer: coarse) {
+  .cue--fine { display: none; }
+  .cue--touch { display: inline; }
+}
