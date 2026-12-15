@@ -133,7 +133,7 @@ body::after {
   .index:hover .row:not(:hover) { opacity: 0.35; }
   .row { transition: opacity 0.4s, color 0.3s; }
 }
-.row:focus-visible { outline: none; }
+@media (hover: hover) and (pointer: fine) { .row:focus-visible { outline: none; } }
 
 /* The cover that follows the pointer over the index. */
 .float {
@@ -290,3 +290,14 @@ html.is-arriving::after { content: ""; position: fixed; inset: 0; z-index: 85; b
 
 /* The loader's line fills with the count. */
 .loader__line { position: absolute; left: 0; bottom: 0; width: 100%; height: 3px; background: var(--accent); transform: scaleX(0); transform-origin: left; }
+
+/* WebGL cover: the canvas sits under the captions, the plain covers step aside. */
+.float__gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.float.has-gl .float__stack { position: relative; }
+.float.has-gl .float__item { background: transparent; }
+.float.has-gl .float__item svg { visibility: hidden; }
+
+/* Keyboard focus on the work list where there is no hover fill: an orange frame inside the row. */
+@media not ((hover: hover) and (pointer: fine)) {
+  .row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+}

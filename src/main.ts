@@ -116,16 +116,24 @@ function startWork() {
   const fx = gsap.quickTo(float, 'x', { duration: 0.6, ease: 'power3.out' });
   const fy = gsap.quickTo(float, 'y', { duration: 0.6, ease: 'power3.out' });
   const rot = gsap.quickTo(float, 'rotation', { duration: 0.8, ease: 'power3.out' });
-  let lastX = 0, shown = false;
+  let lastX = 0, lastY = 0, shown = false;
+  let gl: import('./editorial/coverfx').CoverFx | null = null;
+  // The WebGL cover is fetched only here, for mouse users, after the page is up.
+  import('./editorial/coverfx').then(({ createCoverFx }) =>
+    createCoverFx(float, projects.map((p, i) => coverSvg(p, { index: i, label: false })), gsap))
+    .then((fxLayer) => { gl = fxLayer; })
+    .catch(() => undefined);
   window.addEventListener('pointermove', (e) => {
     fx(e.clientX); fy(e.clientY);
     rot(Math.max(-12, Math.min(12, (e.clientX - lastX) * 0.6)));
-    lastX = e.clientX;
+    gl?.push(e.clientX - lastX, e.clientY - lastY);
+    lastX = e.clientX; lastY = e.clientY;
   }, { passive: true });
   document.querySelectorAll<HTMLAnchorElement>('.row').forEach((row) => {
     const i = Number(row.dataset.i);
     const chars = splitChars(row.querySelector('.row__word')!);
     row.addEventListener('pointerenter', () => {
+      gl?.show(i);
       gsap.to(stack, { yPercent: -100 * i, duration: shown ? 0.7 : 0, ease: 'expo.out' });
       if (!shown) gsap.fromTo(float, { scale: 0.6, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 0.5, ease: 'expo.out' });
       shown = true;
