@@ -10,7 +10,7 @@ import { createCursor } from './kit/cursor';
 import { loadActivity, formatDay } from './scenes/activity';
 import { coverSvg } from './scenes/cover';
 import { createCommitName } from './editorial/commits';
-import { startClock, fitText, splitChars, routeLinks, revealOnScroll, arriveFromVeil, rollLinks, magnetic } from './editorial/common';
+import { startClock, fitText, splitChars, routeLinks, revealOnScroll, arriveFromVeil, rollLinks, magnetic, expandTo, scrollProgress } from './editorial/common';
 import { person, projects, reportPlaceholders } from './content';
 import { fillShared } from './shared';
 
@@ -30,7 +30,7 @@ function fillPage() {
 
   document.querySelector('[data-work]')!.innerHTML = projects.map((p, i) => `
     <li class="index__item">
-      <a class="row" href="./project.html?p=${p.slug}" data-go="${p.title}" data-i="${i}" data-cursor data-cursor-label="View">
+      <a class="row" href="./project.html?p=${p.slug}" data-i="${i}" data-cursor data-cursor-label="View">
         <span class="row__n mono">${String(i + 1).padStart(2, '0')}</span>
         <span class="row__title"><span class="row__word">${p.title}</span></span>
         <span class="row__sum">${p.summary}</span>
@@ -141,6 +141,47 @@ function startWork() {
   });
 }
 
+/** Opening a project: its cover grows out of the list to fill the screen. */
+function openRows() {
+  const float = document.querySelector<HTMLElement>('[data-float]')!;
+  document.querySelectorAll<HTMLAnchorElement>('.row').forEach((row) => {
+    row.addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+      e.preventDefault();
+      const i = Number(row.dataset.i);
+      const p = projects[i];
+      const cs = getComputedStyle(float);
+      const floatShown = cs.visibility !== 'hidden' && Number(cs.opacity) > 0.5;
+      const thumb = row.querySelector<HTMLElement>('.row__thumb');
+      const from = floatShown ? float : thumb && thumb.offsetWidth > 0 ? thumb : null;
+      if (floatShown) gsap.to(float, { autoAlpha: 0, duration: 0.2, delay: 0.1 });
+      expandTo(row.href, p.title, from, coverSvg(p, { index: i, variant: 0, label: false }));
+    });
+  });
+}
+
+/** About: the first paragraph lights up as you read it, the initials drift up. */
+function startAbout() {
+  if (still) return;
+  const first = document.querySelector<HTMLElement>('[data-bio] p');
+  if (first) {
+    first.innerHTML = (first.textContent ?? '').split(' ').map((w) => `<span class="w">${w}</span>`).join(' ');
+    gsap.fromTo(first.querySelectorAll('.w'), { opacity: 0.15 }, {
+      opacity: 1, stagger: 0.1, ease: 'none',
+      scrollTrigger: { trigger: first, start: 'top 80%', end: 'bottom 50%', scrub: true },
+    });
+  }
+  gsap.fromTo('.about__initials', { yPercent: 35 }, {
+    yPercent: 0, ease: 'none',
+    scrollTrigger: { trigger: '.about__mark', start: 'top bottom', end: 'bottom 60%', scrub: true },
+  });
+  // Contact rises from under the page as you reach it.
+  gsap.fromTo('.contact > *', { y: () => -window.innerHeight * 0.18 }, {
+    y: 0, ease: 'none',
+    scrollTrigger: { trigger: '.contact', start: 'top bottom', end: 'bottom bottom', scrub: true, invalidateOnRefresh: true },
+  });
+}
+
 /** The marquee runs on its own and speeds up, leans and turns round with the scroll. */
 function startMarquee() {
   const track = document.querySelector<HTMLElement>('[data-marquee-track]')!;
@@ -197,6 +238,8 @@ async function boot() {
   rollLinks('.bar__nav a, .contact__list a, .contact__base a');
   magnetic('.contact__list a, .contact__base a');
   routeLinks();
+  openRows();
+  scrollProgress();
   const fonts = document.fonts.ready;
   const arriving = arriveFromVeil();
   const hero = startHero();
@@ -216,6 +259,7 @@ async function boot() {
   startMarquee();
   startManifesto();
   startHello();
+  startAbout();
   revealOnScroll();
 }
 

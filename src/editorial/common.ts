@@ -1,4 +1,4 @@
-import { gsap, prefersReducedMotion } from '../kit/motion';
+import { gsap, ScrollTrigger, prefersReducedMotion } from '../kit/motion';
 
 /** Local time in Lucknow, ticking once a second. */
 export function startClock(): void {
@@ -83,9 +83,73 @@ export function routeLinks(root: ParentNode = document): void {
   });
 }
 
+const EXPAND_KEY = 'atlas:expand';
+
+function expandLayer(svg: string, title: string): { el: HTMLElement; label: HTMLElement } {
+  const el = document.createElement('div');
+  el.className = 'expand';
+  el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = `${svg}<span class="expand__title"><span></span></span>`;
+  const label = el.querySelector<HTMLElement>('.expand__title > span')!;
+  label.textContent = title;
+  document.body.appendChild(el);
+  return { el, label };
+}
+
+/**
+ * Open a project by growing its cover from where it sits until it fills the screen.
+ * The project page then shrinks the same cover into its place.
+ */
+export function expandTo(href: string, title: string, from: HTMLElement | null, svg: string): void {
+  const r = from?.getBoundingClientRect();
+  if (!from || !r || r.width < 10 || prefersReducedMotion()) { goTo(href, title); return; }
+  const { el, label } = expandLayer(svg, title);
+  sessionStorage.setItem(EXPAND_KEY, title);
+  gsap.set(el, { left: r.left, top: r.top, width: r.width, height: r.height, borderRadius: 6 });
+  gsap.timeline({ onComplete: () => { location.href = href; } })
+    .to(el, { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight, borderRadius: 0, duration: 0.95, ease: 'expo.inOut' })
+    .fromTo(label, { yPercent: 110 }, { yPercent: 0, duration: 0.7, ease: 'expo.out' }, 0.45);
+}
+
+/**
+ * On a project page reached by expandTo: start with the cover filling the screen,
+ * then shrink it into the hero figure. Resolves part-way, so the title can rise as it lands.
+ */
+export function arriveFromExpand(target: HTMLElement | null): Promise<boolean> {
+  const title = sessionStorage.getItem(EXPAND_KEY);
+  sessionStorage.removeItem(EXPAND_KEY);
+  document.documentElement.classList.remove('is-arriving');
+  if (!title || !target || prefersReducedMotion()) return Promise.resolve(false);
+  const { el, label } = expandLayer(target.innerHTML, title);
+  gsap.set(el, { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight, borderRadius: 0 });
+  target.style.visibility = 'hidden';
+  return new Promise((resolve) => {
+    document.fonts.ready.then(() => {
+      const r = target.getBoundingClientRect();
+      gsap.timeline({ delay: 0.1, onComplete: () => { target.style.visibility = ''; el.remove(); } })
+        .to(label, { yPercent: -110, duration: 0.5, ease: 'expo.in' }, 0)
+        .to(el, { left: r.left, top: r.top, width: r.width, height: r.height, borderRadius: 6, duration: 1.15, ease: 'expo.inOut' }, 0.2)
+        .call(() => resolve(true), [], 0.55);
+    });
+  });
+}
+
+/** A thin orange line along the top that fills as you read down the page. */
+export function scrollProgress(): void {
+  const bar = document.createElement('span');
+  bar.className = 'progress';
+  bar.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(bar);
+  ScrollTrigger.create({
+    start: 0, end: 'max',
+    onUpdate: (st) => { bar.style.transform = `scaleX(${st.progress.toFixed(4)})`; },
+  });
+}
+
 /** Coming back with the browser's back button: clear any panel left up. */
 window.addEventListener('pageshow', (e) => {
   if (!e.persisted) return;
+  document.querySelectorAll('.expand').forEach((x) => x.remove());
   const veil = document.querySelector<HTMLElement>('[data-veil]');
   if (veil) { veil.classList.remove('is-on'); gsap.set(veil, { clipPath: 'inset(100% 0 0 0)' }); }
 });

@@ -9,7 +9,7 @@ import { createCursor } from './kit/cursor';
 import { projects, reportPlaceholders } from './content';
 import { fillShared } from './shared';
 import { coverSvg } from './scenes/cover';
-import { startClock, fitText, splitChars, routeLinks, arriveFromVeil, rollLinks, magnetic } from './editorial/common';
+import { startClock, fitText, splitChars, routeLinks, arriveFromVeil, rollLinks, magnetic, arriveFromExpand, scrollProgress } from './editorial/common';
 
 const slug = new URLSearchParams(location.search).get('p');
 const index = projects.findIndex((p) => p.slug === slug);
@@ -60,18 +60,20 @@ createCursor();
 rollLinks('.bar__nav a, .contact__list a, .contact__base a');
 magnetic('.contact__list a, .contact__base a, .case__link');
 routeLinks();
+scrollProgress();
 
 const title = document.querySelector<HTMLElement>('[data-p-title]')!;
 fitText(title);
 
 (async () => {
-  await arriveFromVeil();
+  const expanded = await arriveFromExpand(document.querySelector<HTMLElement>('.case__hero figure'));
+  if (!expanded) await arriveFromVeil();
   if (prefersReducedMotion()) return;
   const chars = splitChars(title);
   gsap.timeline()
     .from(chars, { yPercent: 110, duration: 1.2, ease: 'expo.out', stagger: 0.035 }, 0)
-    .from('.case__meta > *, .case__lede > *', { y: 30, autoAlpha: 0, duration: 1, ease: 'expo.out', stagger: 0.08 }, 0.3)
-    .from('.case__hero figure', { clipPath: 'inset(18% 8% 0 8% round 6px)', duration: 1.6, ease: 'expo.out' }, 0.4);
+    .from('.case__meta > *, .case__lede > *', { y: 30, autoAlpha: 0, duration: 1, ease: 'expo.out', stagger: 0.08 }, 0.3);
+  if (!expanded) gsap.from('.case__hero figure', { clipPath: 'inset(18% 8% 0 8% round 6px)', duration: 1.6, ease: 'expo.out', delay: 0.4 });
   gsap.utils.toArray<HTMLElement>('.case__block, .case__gallery figure').forEach((el) => {
     gsap.from(el, { y: 60, autoAlpha: 0, duration: 1.2, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 88%', once: true } });
   });
