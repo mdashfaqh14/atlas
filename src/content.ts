@@ -75,7 +75,7 @@ export const projects: Project[] = [
     built: 'A from-scratch site with a wave-text hero, sections that hand over to each other instead of stacking, and a glowing dome footer. The team page pairs a masked portrait of me with a portrait of Claude drawn entirely from the word "claude". I planned it step by step and signed off each stage before the next.',
     learned: 'Knowing when to stop. After many hero prototypes I kept the first wave-text version, because it was already the strongest.',
     tools: ['TypeScript', 'GSAP', 'Three.js'],
-    link: 'https://mdashfaqh14.github.io/trivionix/',
+    link: 'https://mdashfaqh14.github.io/trivionix1/',
     linkLabel: 'Visit the live site',
     accent: '#e5493f',
     cover: 'work/trivionix/cover.jpg',
